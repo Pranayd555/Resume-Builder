@@ -459,7 +459,11 @@ const normalizeRows = (rows, normalizer, ctx, requiredKeys) => asArray(rows)
 // ---------------------------------------------------------------------------
 
 const EMAIL_IN_TEXT = /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){0,4}\.[A-Za-z]{2,24}/;
-const PHONE_IN_TEXT = /(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,5}\)[\s.-]?)?\d{2,6}(?:[\s.-]\d{2,6}){1,4}/;
+// Grouped numbers ("+44 7700 900123", "(022) 2345-6789") or one unbroken run of
+// 7-15 digits ("+919876543210", "9876543210", common in Indian resumes). The
+// look-arounds skip digits inside a word, link or handle ("github.com/jane2024",
+// "linkedin.com/in/jane-12345678") so those are never taken for a phone.
+const PHONE_IN_TEXT = /(?<![\w/@.+-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{2,5}\)[\s.-]?)?(?:\d{2,6}(?:[\s.-]\d{2,6}){1,4}|\d{7,15})(?![\w@/])/g;
 const URL_IN_TEXT = /(?:https?:\/\/)?(?:www\.)?[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,3}\.[a-z]{2,12}(?:\/[^\s|,()]{0,200})?/gi;
 
 // Patterns run line by line on capped lines, so input size never matters.
@@ -468,9 +472,10 @@ const scanLines = (text, limit = 400) => String(text || '').split('\n').slice(0,
 
 const findPhone = (text) => {
   for (const line of scanLines(text, 40)) {
-    const match = PHONE_IN_TEXT.exec(line);
-    const digits = match ? match[0].replace(/\D/g, '') : '';
-    if (digits.length >= 7 && digits.length <= 15 && !/^(19|20)\d{2}(19|20)\d{2}$/.test(digits)) return match[0].trim();
+    for (const match of line.matchAll(PHONE_IN_TEXT)) {
+      const digits = match[0].replace(/\D/g, '');
+      if (digits.length >= 7 && digits.length <= 15 && !/^(19|20)\d{2}(19|20)\d{2}$/.test(digits)) return match[0].trim();
+    }
   }
   return '';
 };
