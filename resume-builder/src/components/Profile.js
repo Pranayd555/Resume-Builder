@@ -361,7 +361,7 @@ function Profile() {
 
     // Validate form
     if (!validateForm()) {
-      toast.error('Please fill in all the required fields');
+      toast.error('Please fix the highlighted fields');
       return;
     }
 
