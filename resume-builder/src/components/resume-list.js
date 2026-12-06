@@ -878,13 +878,8 @@ function ResumeList() {
                 </span>
               </button>
             )}
-            <button
-              onClick={() => navigate('/create-template')}
-              className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-semibold rounded-xl shadow-lg hover:from-emerald-600 hover:to-teal-700 transition-all duration-200 hover:shadow-xl transform hover:scale-105"
-            >
-              <PlusIcon className="w-5 h-5 sm:w-6 sm:h-6" />
-              Create Your Own Template
-            </button>
+            {/* "Create Your Own Template" is hidden: the feature is retired from the UI.
+                Its page (/create-template, CreateTemplate.js) and APIs are kept in the code. */}
           </div>
         </div>
 

@@ -51,7 +51,6 @@ ${rows}
   <li>An ATS score check of your resume against a job description (<a href="/ats-resume-checker">see what it checks</a>)</li>
   <li>Adjusting the tone of your resume, or adding missing keywords, after an ATS check</li>
   <li>Importing an existing resume from a PDF or Word file (<a href="/import-resume">how import works</a>)</li>
-  <li>Generating or restructuring a custom template with AI</li>
 </ul>
 <p>Everything else, including writing your resume yourself, switching templates and downloading the PDF, is free.</p>
 </div>
