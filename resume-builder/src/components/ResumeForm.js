@@ -360,23 +360,19 @@ function ResumeForm() {
     }
   };
 
-  // Name, email and phone come from the profile. Point out when the file has different ones.
+  // Name and email come from the profile. Point out when the file has different
+  // ones. (The phone belongs to the resume: the file's phone is used as-is.)
   const profileDifferences = (imported) => {
     const profile = apiHelpers.getCurrentUserData() || {};
     const profileName = `${profile.firstName || ''} ${profile.lastName || ''}`.trim();
     const checks = [
       ['name', imported?.fullName, profileName],
-      ['email', imported?.email, profile.email],
-      ['phone number', imported?.phone, profile.phone]
+      ['email', imported?.email, profile.email]
     ];
-    const digits = (v) => String(v || '').replace(/\D/g, '');
     return checks
-      .filter(([label, fromFile, fromProfile]) => {
-        if (!fromFile) return false;
-        if (label === 'phone number') return digits(fromFile) !== digits(fromProfile);
-        return String(fromFile).trim().toLowerCase() !== String(fromProfile || '').trim().toLowerCase();
-      })
-      .map(([label, fromFile]) => `Your file lists the ${label} "${fromFile}". Name, email and phone come from your profile; update them on your profile page if needed.`);
+      .filter(([, fromFile, fromProfile]) =>
+        fromFile && String(fromFile).trim().toLowerCase() !== String(fromProfile || '').trim().toLowerCase())
+      .map(([label, fromFile]) => `Your file lists the ${label} "${fromFile}". Name and email come from your profile; update them on your profile page if needed.`);
   };
 
   /** Fill the form from an import response: { parsedData, importReport, originalText }. */
@@ -386,7 +382,7 @@ function ResumeForm() {
     const { fullName, email, phone, ...links } = parsed.personalInfo || {};
     const importReport = {
       ...report,
-      warnings: [...(report.warnings || []), ...profileDifferences({ fullName, email, phone })]
+      warnings: [...(report.warnings || []), ...profileDifferences({ fullName, email })]
     };
     const has = (list) => Array.isArray(list) && list.length > 0;
     setFormData(prev => ({
@@ -395,7 +391,8 @@ function ResumeForm() {
       extractedText: data?.originalText || '',
       parsedData: null,
       importReport,
-      personalInfo: { ...prev.personalInfo, ...links },
+      // The file's phone goes on the resume (it stays editable); without one, keep what was there.
+      personalInfo: { ...prev.personalInfo, ...links, phone: (phone && String(phone).trim()) || prev.personalInfo.phone },
       summary: parsed.summary || prev.summary,
       workExperience: has(parsed.workExperience) ? parsed.workExperience : prev.workExperience,
       isFresher: has(parsed.workExperience) ? false : prev.isFresher,
