@@ -1,4 +1,36 @@
-import { validators } from './dataModels';
+import { validators, sanitizePhoneInput } from './dataModels';
+
+describe('sanitizePhoneInput', () => {
+  test.each([
+    ['abc98765def43210', '9876543210'],
+    ['+91 98765 43210', '+91 98765 43210'],
+    ['+91-98765-43210 ext. 5', '+91-98765-43210 . 5'],
+    ['(022) 2345.6789', '(022) 2345.6789'],
+    ['98+765+43210', '9876543210'],
+    ['  +91 98765', '+91 98765'],
+    ['phone: +91 98765 43210', '+91 98765 43210'],
+    ['', ''],
+    [undefined, '']
+  ])('%p -> %p', (input, expected) => {
+    expect(sanitizePhoneInput(input)).toBe(expected);
+  });
+
+  test('leading spaces are trimmed', () => {
+    expect(sanitizePhoneInput('phone 098765 43210')).toBe('098765 43210');
+  });
+
+  test('a long pasted string keeps every digit (letters removed before the 20-char cap)', () => {
+    expect(sanitizePhoneInput('Mobile number: +91 98765 43210')).toBe('+91 98765 43210');
+  });
+
+  test('never longer than 20 characters', () => {
+    expect(sanitizePhoneInput('1'.repeat(40))).toHaveLength(20);
+  });
+
+  test('a cleaned real number passes validation', () => {
+    expect(validators.phone(sanitizePhoneInput('Mob: 098765 43210'))).toBe(true);
+  });
+});
 
 describe('validators.phone', () => {
   test.each([

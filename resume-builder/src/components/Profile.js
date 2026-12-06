@@ -6,7 +6,7 @@ import { toast } from 'react-toastify';
 import { useAutoScroll, useScrollToTop } from '../hooks/useAutoScroll';
 import EmailVerification from './EmailVerification';
 import { DEFAULT_GEMINI_MODEL } from '../constants/ai';
-import { validators } from '../models/dataModels';
+import { validators, sanitizePhoneInput } from '../models/dataModels';
 import {
   UserCircleIcon,
   PencilIcon,
@@ -984,7 +984,9 @@ function Profile() {
                     <input
                       type="tel"
                       value={profile.phone}
-                      onChange={(e) => handleInputChange('phone', e.target.value)}
+                      inputMode="tel"
+                      autoComplete="tel"
+                      onChange={(e) => handleInputChange('phone', sanitizePhoneInput(e.target.value))}
                       onBlur={() => handleFieldBlur('phone')}
                       className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm text-gray-900 dark:text-gray-900 placeholder-gray-500 dark:placeholder-gray-500 ${errors.phone ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
                         }`}
