@@ -251,6 +251,21 @@ export const createTemplateUsageModel = (data = {}) => ({
   reviews: data.reviews || 0,
 });
 
+/**
+ * Keep only what a phone number can contain while the user types or pastes:
+ * digits, spaces, "-", "(", ")", "." and one leading "+". Letters and any other
+ * characters are dropped, leading spaces trimmed, and the result capped at 20
+ * characters (the server's limit). Inputs using it should not set maxLength:
+ * the browser would cut a pasted "Mobile: +91 98765 43210" before the letters
+ * are removed and lose digits.
+ */
+export const sanitizePhoneInput = (value) => {
+  const allowed = String(value ?? '').replace(/[^\d+\s\-().]/g, '');
+  const plusFirst = /^\s*\+/.test(allowed);
+  const withoutPlus = allowed.replace(/\+/g, '').trimStart();
+  return (plusFirst ? `+${withoutPlus}` : withoutPlus).slice(0, 20);
+};
+
 // Validation utilities
 export const validators = {
   // Shared linear-time check (length capped before the regex). The previous
