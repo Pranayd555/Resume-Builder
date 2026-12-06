@@ -413,7 +413,7 @@ function ResumeForm() {
       parsed.projects.forEach((project, index) => { techState[index] = (project.technologies || []).join(', '); });
       setTechnologiesInput(techState);
     }
-    // Name, email and phone always come from the profile.
+    // Name and email come from the profile; an imported phone is kept.
     loadProfileData();
     setIsInitialLoad(true);
   };
@@ -513,11 +513,14 @@ function ResumeForm() {
         const email = userData.email || '';
         const phone = userData.phone || '';
 
+        // Phone belongs to the resume: keep one already entered or imported,
+        // otherwise start from the profile's (if any).
         setFormData(prev => ({
           ...prev,
           personalInfo: {
             ...prev.personalInfo,
-            fullName, email, phone
+            fullName, email,
+            phone: prev.personalInfo?.phone || phone
           }
         }));
         setIsDirty(false)
@@ -538,19 +541,24 @@ function ResumeForm() {
     if (!userData) {
       errors.fullName = 'Update your profile to populate full name';
       errors.email = 'Update your profile to populate email';
-      errors.phone = 'Update your profile to populate phone number';
       return errors;
     }
 
     const fullName = `${userData.firstName || ''} ${userData.lastName || ''}`.trim();
     const email = userData.email || '';
-    const phone = userData.phone || '';
 
     if (!fullName) errors.fullName = 'Update your profile to populate full name';
     if (!email) errors.email = 'Update your profile to populate email';
-    if (!phone) errors.phone = 'Update your profile to populate phone number';
 
     return errors;
+  };
+
+  /** The resume's phone: required, entered on the form. */
+  const validatePhone = (phone) => {
+    const value = String(phone || '').trim();
+    if (!value) return 'Phone number is required';
+    if (!validators.phone(value)) return 'Enter a valid phone number, e.g. +91 98765 43210';
+    return null;
   };
 
   // Process form data loaded from localStorage to ensure HTML content is properly handled
@@ -583,9 +591,11 @@ function ResumeForm() {
     //    Blank rows are ignored here because they are stripped before submit.
     const errors = validateResumeEntries(formData);
 
-    // 2. Name, email and phone come from the profile and are read-only here, so
-    //    point the user at their profile when one is missing.
+    // 2. Name and email come from the profile and are read-only here, so point
+    //    the user at their profile when one is missing. Phone is entered here.
     Object.assign(errors, validateProfileData());
+    const phoneError = validatePhone(formData.personalInfo.phone);
+    if (phoneError) errors.phone = phoneError;
 
     // 3. Completeness rules for a finished resume. These are stricter than the
     //    server on purpose (the server accepts partial drafts).
@@ -729,8 +739,21 @@ function ResumeForm() {
         }
       }
     } else if (section === 'personalInfo') {
-      // Always validate profile data for name, email, phone since they are read-only
-      if ((field === 'fullName' || field === 'email' || field === 'phone') && currentStep >= 2) {
+      if (field === 'phone') {
+        const phoneError = validatePhone(formData.personalInfo.phone);
+        if (phoneError) {
+          errors.phone = phoneError;
+        } else {
+          setValidationErrors(prev => {
+            const newErrors = { ...prev };
+            delete newErrors.phone;
+            return newErrors;
+          });
+          return;
+        }
+      }
+      // Name and email come from the profile and are read-only
+      if ((field === 'fullName' || field === 'email') && currentStep >= 2) {
         const profileErrors = validateProfileData();
         if (profileErrors[field]) {
           errors[field] = profileErrors[field];
@@ -1261,7 +1284,7 @@ function ResumeForm() {
     }
   }, [currentStep]);
 
-  // Validate profile data when user data changes (always validate since name, email, phone are read-only)
+  // Validate profile data when user data changes (name and email are read-only)
   useEffect(() => {
     if (user && currentStep >= 2) {
       const profileErrors = validateProfileData();
@@ -1273,7 +1296,6 @@ function ResumeForm() {
           const newErrors = { ...prev };
           delete newErrors.fullName;
           delete newErrors.email;
-          delete newErrors.phone;
           return newErrors;
         });
       }
@@ -1736,8 +1758,8 @@ function ResumeForm() {
           <div>
             <h3 className="text-sm font-medium text-blue-900 mb-1">Profile Data</h3>
             <p className="text-sm text-blue-700">
-              Your <strong>Full Name</strong>, <strong>Email</strong>, and <strong>Phone</strong> are automatically populated from your profile.
-              To update these details, please visit your <a href="/profile" className="underline hover:text-blue-800">profile page</a>.
+              Your <strong>Full Name</strong> and <strong>Email</strong> come from your <a href="/profile" className="underline hover:text-blue-800">profile</a>.
+              Add the <strong>phone number</strong> you want on this resume below.
             </p>
           </div>
         </div>
@@ -1766,10 +1788,14 @@ function ResumeForm() {
         <FormField
           label="Phone"
           type="tel"
+          inputMode="tel"
+          autoComplete="tel"
           value={formData.personalInfo.phone}
+          onChange={(e) => handleInputChange('personalInfo', 'phone', e.target.value)}
+          onBlur={() => handleInputBlur('personalInfo', 'phone')}
           required
-          readOnly={true}
-          placeholder="+1 (555) 123-4567"
+          maxLength={20}
+          placeholder="+91 98765 43210"
           error={validationErrors.phone}
         />
         <FormField
