@@ -285,4 +285,16 @@ describe('fallback parser (no AI)', () => {
     assert.equal(found.phone, '+44 7700 900123');
     assert.equal(found.github, 'https://github.com/janeroe');
   });
+
+  test('findContacts reads unbroken phone numbers, as Indian resumes often write them', () => {
+    const line = 'Pune, India | jane@example.com | https://github.com/jane2024 | +919876543210';
+    assert.equal(findContacts(`Jane Roe\n${line}`, []).phone, '+919876543210');
+    assert.equal(findContacts('Jane Roe\nMobile: 9876543210', []).phone, '9876543210');
+    assert.equal(findContacts('Jane Roe\nPhone:09876543210', []).phone, '09876543210');
+  });
+
+  test('findContacts does not take digits inside links or handles for a phone', () => {
+    const found = findContacts('Jane Roe\nhttps://linkedin.com/in/jane-roe-12345678 | github.com/jane2024567\nPune', []);
+    assert.equal(found.phone, '');
+  });
 });
