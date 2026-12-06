@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useLocation, Link, useBlocker } from 'react-router-dom';
 import { resumeAPI, apiHelpers, uploadAPI } from '../services/api';
 import { toast } from 'react-toastify';
-import { validators } from '../models/dataModels';
+import { validators, sanitizePhoneInput } from '../models/dataModels';
 import {
   validateResumeEntries,
   prepareResumePayload,
@@ -1788,10 +1788,9 @@ function ResumeForm() {
           inputMode="tel"
           autoComplete="tel"
           value={formData.personalInfo.phone}
-          onChange={(e) => handleInputChange('personalInfo', 'phone', e.target.value)}
+          onChange={(e) => handleInputChange('personalInfo', 'phone', sanitizePhoneInput(e.target.value))}
           onBlur={() => handleInputBlur('personalInfo', 'phone')}
           required
-          maxLength={20}
           placeholder="+91 98765 43210"
           error={validationErrors.phone}
         />
