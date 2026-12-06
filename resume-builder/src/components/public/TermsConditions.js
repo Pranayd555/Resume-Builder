@@ -90,7 +90,7 @@ const TermsConditions = () => {
       content: "New users receive 5 free AI tokens. Additional tokens can be purchased securely via Razorpay. Tokens are delivered instantly, never expire and are non-refundable; payment problems are handled as described in our Cancellation & Refunds policy. Payment processing charges (about 2.4%) are not refunded unless the problem was on our side. If an AI action fails, its token is returned automatically. Pricing is subject to change with 30 days notice.",
       list: [
         "Every AI action uses 1 token",
-        "Rewriting or summarizing a section, ATS analysis, importing a resume, adjusting tone, adding keywords, AI templates",
+        "Rewriting or summarizing a section, ATS analysis, importing a resume, adjusting tone, adding keywords",
         "Tokens have no cash value and cannot be transferred",
         "Building, editing and downloading resumes is free"
       ]

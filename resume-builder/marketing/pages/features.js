@@ -26,7 +26,6 @@ module.exports = {
   <div class="card"><h3>Add missing keywords</h3><p>After an ATS check, let the AI work the missing keywords into the sections you pick.</p></div>
   <div class="card"><h3>Adjust tone</h3><p>After an ATS check, rewrite sections to better fit the job's tone and focus.</p></div>
   <div class="card"><h3>Import a resume</h3><p>Upload a PDF or Word (.docx) file up to ${MAX_UPLOAD_MB} MB and get it sorted into the editor. <a href="/import-resume">How import works</a>.</p></div>
-  <div class="card"><h3>Custom templates with AI</h3><p>Generate a new template, or restructure one, from your own description.</p></div>
 </div>
 <p class="prose">Token packs start at ${cheapestPack.priceLabel}, tokens never expire, and a failed AI action gives its token back. <a href="/pricing">See pricing</a>. Prefer your own key? With a Google Gemini API key in your profile, AI actions don't use tokens. <a href="/byok">Read the guide</a>.</p>
 `,
