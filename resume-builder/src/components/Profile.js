@@ -6,6 +6,7 @@ import { toast } from 'react-toastify';
 import { useAutoScroll, useScrollToTop } from '../hooks/useAutoScroll';
 import EmailVerification from './EmailVerification';
 import { DEFAULT_GEMINI_MODEL } from '../constants/ai';
+import { validators } from '../models/dataModels';
 import {
   UserCircleIcon,
   PencilIcon,
@@ -86,10 +87,10 @@ function Profile() {
 
       case 'phone':
         {
-          if (!value.trim()) return 'Phone number is required';
-          const phoneRegex = /^[+]?[1-9][\d]{0,15}$/;
-          const cleanPhone = value.replaceAll(/[\s\-().]/g, '');
-          if (!phoneRegex.test(cleanPhone)) return 'Please enter a valid phone number';
+          // Optional on the profile: each resume asks for its own phone.
+          // Checked only when filled in, with the same rule as the resume form.
+          if (!value.trim()) return '';
+          if (!validators.phone(value)) return 'Please enter a valid phone number, e.g. +91 98765 43210';
           return '';
         }
 
@@ -976,7 +977,7 @@ function Profile() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Phone <span className="text-red-500">*</span>
+                  Phone <span className="text-gray-400 font-normal">(optional)</span>
                 </label>
                 {isEditing ? (
                   <div>
@@ -987,7 +988,7 @@ function Profile() {
                       onBlur={() => handleFieldBlur('phone')}
                       className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm text-gray-900 dark:text-gray-900 placeholder-gray-500 dark:placeholder-gray-500 ${errors.phone ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
                         }`}
-                      placeholder="Enter your phone number"
+                      placeholder="+91 98765 43210"
                     />
                     {errors.phone && (
                       <p className="text-red-500 text-sm mt-1">{errors.phone}</p>
