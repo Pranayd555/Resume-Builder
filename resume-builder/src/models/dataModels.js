@@ -257,9 +257,11 @@ export const validators = {
   // inline pattern backtracked quadratically on long input.
   email: (email) => isValidEmail(typeof email === 'string' ? email.trim() : email),
 
+  // 7-15 digits, optional leading +; spaces, dashes, brackets and dots are allowed
+  // (e.g. "+91 98765 43210", "098765 43210", "+1 (555) 123-4567").
   phone: (phone) => {
-    const phoneRegex = /^[+]?[1-9][\d]{0,15}$/;
-    return phoneRegex.test(phone.replaceAll(/\s/g, ''));
+    const digits = String(phone || '').replaceAll(/[\s\-().]/g, '');
+    return /^\+?\d{7,15}$/.test(digits);
   },
 
   url: (url) => {

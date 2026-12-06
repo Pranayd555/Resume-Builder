@@ -497,7 +497,7 @@ function ResumeList() {
     if (!userData) {
       toast.error('Please login to create a new resume');
       return;
-    } else if (!userData.firstName || !userData.lastName || !userData.email || !userData.phone) {
+    } else if (!userData.firstName || !userData.lastName || !userData.email) {
       toast.error('Please complete your profile before creating a new resume', {
         onClick: () => navigate('/profile'),
         closeButton: true,
