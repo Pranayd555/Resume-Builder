@@ -8,7 +8,7 @@ jest.mock('react-router-dom', () => {
   return { Link: R.forwardRef(({ to, ...props }, ref) => R.createElement('a', { ref, href: to, ...props })) };
 }, { virtual: true });
 
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+global.IS_REACT_ACT_ENVIRONMENT = true;
 
 let container;
 let root;
@@ -22,11 +22,13 @@ afterEach(() => {
   container.remove();
 });
 
-const render = (ui) => act(() => root.render(ui));
+// Plain react-dom (no Testing Library here), so act() is required.
+// eslint-disable-next-line testing-library/no-unnecessary-act
+const mount = (ui) => act(() => root.render(ui));
 
 describe('Field', () => {
   test('label points at the input and hint is announced', () => {
-    render(<Field label="Email" hint="We never share it"><Input type="email" /></Field>);
+    mount(<Field label="Email" hint="We never share it"><Input type="email" /></Field>);
     const label = container.querySelector('label');
     const input = container.querySelector('input');
     expect(label.htmlFor).toBe(input.id);
@@ -35,7 +37,7 @@ describe('Field', () => {
   });
 
   test('error marks the input invalid and replaces the hint', () => {
-    render(<Field label="Phone" hint="10 digits" error="Enter a valid phone"><Input /></Field>);
+    mount(<Field label="Phone" hint="10 digits" error="Enter a valid phone"><Input /></Field>);
     const input = container.querySelector('input');
     expect(input.getAttribute('aria-invalid')).toBe('true');
     expect(input.getAttribute('aria-describedby')).toBe(`${input.id}-error`);
@@ -44,19 +46,19 @@ describe('Field', () => {
   });
 
   test('keeps an id the input already has', () => {
-    render(<Field label="Name"><Input id="full-name" /></Field>);
+    mount(<Field label="Name"><Input id="full-name" /></Field>);
     expect(container.querySelector('label').htmlFor).toBe('full-name');
   });
 });
 
 describe('Button', () => {
   test('renders a link when given `to`', () => {
-    render(<Button to="/dashboard" variant="primary">Go</Button>);
+    mount(<Button to="/dashboard" variant="primary">Go</Button>);
     expect(container.querySelector('a').getAttribute('href')).toBe('/dashboard');
   });
 
   test('loading disables the button', () => {
-    render(<Button loading>Save</Button>);
+    mount(<Button loading>Save</Button>);
     const btn = container.querySelector('button');
     expect(btn.disabled).toBe(true);
     expect(btn.getAttribute('type')).toBe('button');
@@ -77,7 +79,7 @@ describe('Modal', () => {
   }
 
   test('opens with focus inside, closes on Escape and returns focus', () => {
-    render(<Harness />);
+    mount(<Harness />);
     const opener = container.querySelector('#opener');
     opener.focus();
     act(() => opener.click());
