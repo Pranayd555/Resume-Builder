@@ -64,7 +64,7 @@ const AdminUsers = () => {
     try {
       const response = await adminAPI.tokensApi.giveBonusTokens(userId, {
         tokens: parseInt(tokens),
-        reason: 'A bonus from our team to you 🎁'
+        reason: 'A bonus from our team to you'
       });
 
       if (response.success) {

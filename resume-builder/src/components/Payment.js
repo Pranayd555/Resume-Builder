@@ -2,11 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import {
-  CurrencyDollarIcon,
+  CurrencyRupeeIcon,
   ArrowLeftIcon,
-  SparklesIcon,
-  BoltIcon,
   ShieldCheckIcon,
+  ClockIcon,
+  ArrowUturnLeftIcon,
   EnvelopeIcon,
   KeyIcon,
   CreditCardIcon
@@ -144,29 +144,9 @@ const Payment = () => {
       {config && !paymentsEnabled && (
       <div className="relative z-20 pt-[64px]">
         <div className="w-full overflow-hidden bg-yellow-500/10 border-b border-yellow-500/20 backdrop-blur-sm">
-          <style>{`
-            @keyframes marquee {
-              0% { transform: translateX(0); }
-              100% { transform: translateX(-50%); }
-            }
-            .animate-marquee-seamless {
-              display: inline-flex;
-              animation: marquee 40s linear infinite;
-            }
-            .animate-marquee-seamless:hover {
-              animation-play-state: paused;
-            }
-          `}</style>
-          <div className="py-2.5 flex overflow-hidden">
-            <div className="animate-marquee-seamless whitespace-nowrap">
-              <span className="text-yellow-600 dark:text-yellow-400 font-medium text-base px-4">
-                It is still on development phase, to procure more tokens write a feedback, finding out an issue you have faced or require enhancement, our team will look into your feedback if valid will fix it and grant you with tokens, Generally if accepted tokens received within 48 hours.
-              </span>
-              <span className="text-yellow-600 dark:text-yellow-400 font-medium text-base px-4">
-                It is still on development phase, to procure more tokens write a feedback, finding out an issue you have faced or require enhancement, our team will look into your feedback if valid will fix it and grant you with tokens, Generally if accepted tokens received within 48 hours.
-              </span>
-            </div>
-          </div>
+          <p className="max-w-4xl mx-auto px-4 py-2.5 text-sm text-yellow-800 dark:text-yellow-300">
+            Payments are not open yet. To get more tokens, send us feedback about a bug you hit or a feature you need. If we act on it, we add tokens to your account, usually within 48 hours.
+          </p>
         </div>
       </div>
       )}
@@ -200,13 +180,13 @@ const Payment = () => {
             </p>
           ) : (
             <div className="mt-6 inline-flex items-center gap-3 px-5 py-3 rounded-lg bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-700/30" data-testid="payment-token-balance">
-              <CurrencyDollarIcon className="w-5 h-5 text-green-600 dark:text-green-400" />
+              <CurrencyRupeeIcon className="w-5 h-5 text-green-600 dark:text-green-400" />
               <div className="text-left">
                 <div className="text-green-700 dark:text-green-300 font-semibold">
                   Your balance: {balance.total} {balance.total === 1 ? 'token' : 'tokens'}
                 </div>
                 <div className="text-green-600 dark:text-green-400 text-xs">
-                  {balance.purchased} purchased (refundable) + {balance.bonus} bonus
+                  {balance.purchased} purchased + {balance.bonus} bonus
                 </div>
               </div>
             </div>
@@ -250,7 +230,7 @@ const Payment = () => {
                 ) : null}
                 <div className="text-center">
                   <div className="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                    <CurrencyDollarIcon className="w-8 h-8 text-white" />
+                    <CurrencyRupeeIcon className="w-8 h-8 text-white" />
                   </div>
                   <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
                     {pkg.tokens} Tokens
@@ -338,19 +318,19 @@ const Payment = () => {
         <div className="max-w-4xl mx-auto mt-16">
           <div className="text-center mb-8">
             <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-              Why Choose Our Platform?
+              How tokens work
             </h3>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="text-center p-6">
               <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <SparklesIcon className="w-8 h-8 text-blue-600" />
+                <ClockIcon className="w-8 h-8 text-blue-600" />
               </div>
               <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                AI-Powered
+                Tokens never expire
               </h4>
               <p className="text-gray-600 dark:text-gray-300">
-                Advanced AI technology for resume optimization and ATS analysis.
+                Buy once and use them whenever you need. One token covers one AI action.
               </p>
             </div>
             <div className="text-center p-6">
@@ -358,21 +338,21 @@ const Payment = () => {
                 <ShieldCheckIcon className="w-8 h-8 text-green-600" />
               </div>
               <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                Secure Payment
+                Paid through Razorpay
               </h4>
               <p className="text-gray-600 dark:text-gray-300">
-                Your payment information is secure with Razorpay integration.
+                Card, UPI and netbanking are handled by Razorpay. We never see your card details.
               </p>
             </div>
             <div className="text-center p-6">
               <div className="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <BoltIcon className="w-8 h-8 text-purple-600" />
+                <ArrowUturnLeftIcon className="w-8 h-8 text-purple-600" />
               </div>
               <h4 className="text-lg font-semibold text-gray-900 dark:text-white mb-2">
-                Instant Access
+                Failed actions are free
               </h4>
               <p className="text-gray-600 dark:text-gray-300">
-                Get immediate access to all features after successful payment.
+                If an AI action fails, its token goes back to your balance automatically.
               </p>
             </div>
           </div>

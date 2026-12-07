@@ -220,7 +220,7 @@ export const AuthProvider = ({ children }) => {
         apiHelpers.setCurrentUserData(userData);
         
         dispatch({ type: AUTH_ACTIONS.LOGIN_SUCCESS, payload: userData });
-        toast.success('Login successful!');
+        toast.success('Signed in');
         
         return { success: true, user: userData };
       } else {
@@ -250,7 +250,7 @@ export const AuthProvider = ({ children }) => {
         const userData = createUserModel(response.data.user);
         apiHelpers.setCurrentUserData(userData);
         dispatch({ type: AUTH_ACTIONS.LOGIN_SUCCESS, payload: userData });
-        toast.success('Successfully signed in!');
+        toast.success('Signed in');
         return { success: true, user: userData };
       } else {
         throw new Error(response.error || 'Authentication failed');
@@ -288,14 +288,14 @@ export const AuthProvider = ({ children }) => {
         dispatch({ type: AUTH_ACTIONS.LOGIN_SUCCESS, payload: userModel });
         
         if (requiresEmailVerification) {
-          toast.info('Registration successful! Please check your email for verification code.');
+          toast.info('Account created. Check your email for a verification code.');
           return { 
             success: true, 
             user: userModel, 
             requiresEmailVerification: true 
           };
         } else {
-          toast.success('Registration successful!');
+          toast.success('Account created');
           return { success: true, user: userModel };
         }
       } else {
@@ -346,14 +346,14 @@ export const AuthProvider = ({ children }) => {
         dispatch({ type: AUTH_ACTIONS.UPDATE_USER, payload: userData });
         
         if (response.data.requiresEmailVerification) {
-          toast.info('Profile updated! Please check your new email for verification code.');
+          toast.info('Profile saved. Check your new email for a verification code.');
           return { 
             success: true, 
             user: userData, 
             requiresEmailVerification: true 
           };
         } else {
-          toast.success('Profile updated successfully!');
+          toast.success('Profile saved');
           return { success: true, user: userData };
         }
       } else {
@@ -409,7 +409,7 @@ export const AuthProvider = ({ children }) => {
       const response = await authAPI.changePassword(passwordData);
       
       if (response.success) {
-        toast.success('Password changed successfully!');
+        toast.success('Password changed');
         return { success: true };
       } else {
         throw new Error(response.error || 'Password change failed');
@@ -437,7 +437,7 @@ export const AuthProvider = ({ children }) => {
       const response = await authAPI.forgotPassword(email);
       
       if (response.success) {
-        toast.success('Password reset instructions sent to your email!');
+        toast.success('Check your email for a reset link');
         return { success: true };
       } else {
         throw new Error(response.error || 'Failed to send reset instructions');
@@ -473,7 +473,7 @@ export const AuthProvider = ({ children }) => {
       const response = await authAPI.resetPassword(resetData);
       
       if (response.success) {
-        toast.success('Password reset successful!');
+        toast.success('Password reset. You can sign in now.');
         return { success: true };
       } else {
         throw new Error(response.error || 'Password reset failed');
@@ -502,7 +502,7 @@ export const AuthProvider = ({ children }) => {
         apiHelpers.setCurrentUserData(updatedUser);
         dispatch({ type: AUTH_ACTIONS.UPDATE_USER, payload: updatedUser });
         
-        toast.success('Email verified successfully!');
+        toast.success('Email verified');
         return { success: true };
       } else {
         throw new Error(response.error || 'Email verification failed');
@@ -526,7 +526,7 @@ export const AuthProvider = ({ children }) => {
       const response = await authAPI.resendOtp();
       
       if (response.success) {
-        toast.success('Verification code sent to your email!');
+        toast.success('We sent a code to your email');
         return { success: true };
       } else {
         throw new Error(response.error || 'Failed to resend verification code');

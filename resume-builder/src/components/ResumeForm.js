@@ -325,7 +325,7 @@ function ResumeForm() {
 
     // Check if tokens are exhausted
     if (!user.isOwnApiKey && (isTokenExhausted || tokenBalance <= 0)) {
-      toast.error('AI tokens exhausted! Please purchase more tokens to continue using AI features.');
+      toast.error('You have no AI tokens left. Buy tokens to keep using AI.');
       event.target.value = '';
       return;
     }
@@ -485,7 +485,7 @@ function ResumeForm() {
       if (validateResumeFile(file)) {
         // Check if tokens are exhausted before processing
         if (!user.isOwnApiKey && (isTokenExhausted || tokenBalance <= 0)) {
-          toast.error('AI tokens exhausted! Please purchase more tokens to continue using AI features.');
+          toast.error('You have no AI tokens left. Buy tokens to keep using AI.');
           return;
         }
 
@@ -1172,9 +1172,9 @@ function ResumeForm() {
                   // Show success message based on enhancement type
                   const enhancementType = parsedAIData._enhancementType;
                   if (enhancementType === 'adjust-tone') {
-                    toast.success('Resume tone has been adjusted! Review and save your changes.');
+                    toast.success('Tone adjusted. Review the changes, then save.');
                   } else if (enhancementType === 'enhance-keywords') {
-                    toast.success('Keywords have been enhanced! Review and save your changes.');
+                    toast.success('Keywords added. Review the changes, then save.');
                   }
                   setIsInitialLoad(true);
 
@@ -1194,7 +1194,7 @@ function ResumeForm() {
             });
             setTechnologiesInput(techInputState);
 
-            toast.success('Resume data loaded for editing!');
+            toast.success('Resume loaded');
           } else {
             throw new Error('Resume not found');
           }
@@ -1332,7 +1332,7 @@ function ResumeForm() {
         setLastSaved(new Date());
         setIsDirty(false); // Reset isDirty after successful draft save
         setShowErrorSummary(false);
-        toast.success('Draft saved successfully!');
+        toast.success('Draft saved');
       }
     } catch (error) {
       console.error('Save failed:', error);
@@ -1424,10 +1424,10 @@ function ResumeForm() {
         }
 
         if (isEditMode) {
-          toast.success('Resume completed successfully!');
+          toast.success('Resume saved');
           navigate(`/resume-preview/${editingResumeId}`);
         } else {
-          toast.success('Resume completed successfully!');
+          toast.success('Resume saved');
           navigate(`/template-selection/${response.data.resumeId}`);
         }
       } else {
@@ -1510,7 +1510,7 @@ function ResumeForm() {
     setShowClearModal(false);
     setIsDirty(false); // Reset isDirty state
     setIsInitialLoad(true);
-    toast.success('Form data cleared successfully!');
+    toast.success('Form cleared');
   };
 
   // After a failed save, list this step's problems at the top (some fields, like
@@ -1633,19 +1633,19 @@ function ResumeForm() {
                     : 'border-blue-300 hover:border-blue-400 hover:bg-blue-50 text-blue-600'
                 }`}
               onClick={!isTokenExhausted ? triggerFileUpload : undefined}
-              title={isTokenExhausted ? 'AI tokens exhausted - Buy more tokens to continue' : ''}
+              title={isTokenExhausted ? 'No AI tokens left. Buy tokens to continue.' : ''}
             >
               {uploadingResume ? (
                 <>
                   <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-                  <span className="font-medium text-sm">Processing...</span>
+                  <span className="font-medium text-sm">Working…</span>
                 </>
               ) : isTokenExhausted ? (
                 <>
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
                   </svg>
-                  <span className="font-medium text-sm">Tokens Exhausted</span>
+                  <span className="font-medium text-sm">No tokens left</span>
                 </>
               ) : (
                 <>
@@ -1686,10 +1686,10 @@ function ResumeForm() {
         {isTokenExhausted && (
           <div className="mt-2 text-center">
             <span className="text-xs text-red-500">
-              ⚠️ AI tokens exhausted!
+              You have no AI tokens left.
               <Link to="/payment" className="text-blue-500 hover:text-blue-700 underline ml-1">
-                Buy more tokens
-              </Link> to continue using AI features.
+                Buy tokens
+              </Link> to keep using AI.
             </span>
           </div>
         )}
@@ -2340,7 +2340,7 @@ function ResumeForm() {
             }}
           />
           <p className="text-xs text-blue-600 mt-1">
-            💡 Type your skills separated by commas, then press Enter to add them all at once
+            Tip: type several skills separated by commas, then press Enter to add them all.
           </p>
         </div>
       </div>
@@ -3148,9 +3148,8 @@ function ResumeForm() {
             <div className="flex-1 overflow-y-auto p-4">
               <div className="flex items-center justify-center h-[400px] max-h-[400px]">
                 <AILoader
-                  title="Processing your resume..."
-                  subtitle="Our advanced AI is analyzing your resume structure, extracting key information, and preparing it for ATS optimization."
-                  showProgress={true}
+                  title="Reading your resume"
+                  subtitle="We are pulling your details into the form. This usually takes 10 to 30 seconds."
                 />
               </div>
             </div>

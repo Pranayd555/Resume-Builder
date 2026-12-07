@@ -63,7 +63,7 @@ const ColorCustomization = ({
           onColorsUpdate(response.data.resume);
         }
         
-        toast.success(`${colorType.charAt(0).toUpperCase() + colorType.slice(1)} color updated!`);
+        toast.success(`${colorType.charAt(0).toUpperCase() + colorType.slice(1)} color updated`);
         
         // Close the modal after successful color application
         if (onClose) {
@@ -123,7 +123,7 @@ const ColorCustomization = ({
           onColorsUpdate(response.data.resume);
         }
         
-        toast.success('Colors reset to template defaults!');
+        toast.success('Colors reset to the template defaults');
         
         // Close popup if it's open
         if (onClose) {

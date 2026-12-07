@@ -13,6 +13,8 @@ import {
   SparklesIcon,
   ExclamationTriangleIcon,
   InformationCircleIcon,
+  ComputerDesktopIcon,
+  CircleStackIcon,
 } from '@heroicons/react/24/outline';
 import AnimatedBackground from '../AnimatedBackground';
 import { useScrollToTop } from '../../hooks/useAutoScroll';
@@ -40,10 +42,10 @@ const Code = ({ children }) => (
 ───────────────────────────────────────────── */
 const SecurityPipeline = () => {
   const nodes = [
-    { icon: '🖥️', label: 'Your Browser', sub: 'HTTPS / TLS 1.3' },
-    { icon: '🔒', label: 'Our Server', sub: 'AES-256-CBC + random IV' },
-    { icon: '🗄️', label: 'Database', sub: 'Only ciphertext stored' },
-    { icon: '👁️', label: 'Back to You', sub: '80% masked on display' },
+    { icon: ComputerDesktopIcon, label: 'Your browser', sub: 'HTTPS / TLS 1.3' },
+    { icon: LockClosedIcon, label: 'Our server', sub: 'AES-256-CBC + random IV' },
+    { icon: CircleStackIcon, label: 'Database', sub: 'Only ciphertext stored' },
+    { icon: EyeSlashIcon, label: 'Back to you', sub: '80% masked on display' },
   ];
 
   return (
@@ -52,8 +54,8 @@ const SecurityPipeline = () => {
         {nodes.map((node, i) => (
           <React.Fragment key={i}>
             <div className="flex flex-col items-center gap-2 w-32">
-              <div className="w-14 h-14 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-2xl shadow-sm">
-                {node.icon}
+              <div className="w-14 h-14 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shadow-sm">
+                <node.icon className="w-6 h-6 text-slate-600 dark:text-slate-300" aria-hidden="true" />
               </div>
               <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 text-center leading-tight">
                 {node.label}

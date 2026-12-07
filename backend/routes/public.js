@@ -3,7 +3,6 @@ const router = express.Router();
 const Resume = require('../models/Resume');
 const User = require('../models/User');
 const Template = require('../models/Template');
-const Feedback = require('../models/Feedback');
 const logger = require('../utils/logger');
 
 // @desc    Get public statistics for home page
@@ -43,14 +42,6 @@ router.get('/home-stats', async (req, res) => {
             .limit(3)
             .select('name category preview usage.totalUses');
 
-        // Testimonials (High rated public feedback)
-        const testimonials = await Feedback.find({
-            isPublic: true,
-            rating: { $gte: 4 }
-        })
-            .sort({ createdAt: -1 })
-            .limit(20)
-            .select('name message rating createdAt profileImage');
 
         res.json({
             success: true,
@@ -63,8 +54,7 @@ router.get('/home-stats', async (req, res) => {
                     resumesCreatedToday,
                     averageAtsScore: atsStats.length > 0 ? Math.round(atsStats[0].averageScore) : null
                 },
-                popularTemplates,
-                testimonials
+                popularTemplates
             }
         });
     } catch (error) {

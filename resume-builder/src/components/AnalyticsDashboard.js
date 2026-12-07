@@ -229,9 +229,9 @@ function AnalyticsDashboard() {
               <div className="text-3xl font-bold text-gray-900 mb-2">
                 {balance.purchased}
               </div>
-              <p className="text-sm font-medium text-gray-500">Tokens Purchased</p>
+              <p className="text-sm font-medium text-gray-500">Purchased tokens left</p>
               <p className="text-xs text-gray-400 mt-1">
-                Total purchased tokens
+                Not counting bonus tokens
               </p>
             </div>
           </div>

@@ -385,9 +385,9 @@ function Profile() {
         if (response.data.requiresEmailVerification) {
           setNewEmail(profile.email);
           setShowEmailVerification(true);
-          toast.info('Profile updated! Please check your new email for verification code.');
+          toast.info('Profile saved. Check your new email for a verification code.');
         } else {
-          toast.success('Profile updated successfully!');
+          toast.success('Profile saved');
         }
       } else {
         throw new Error(response.error || 'Failed to update profile');
@@ -468,7 +468,7 @@ function Profile() {
         setProfile(updatedProfile);
         setOriginalProfile(updatedProfile);
 
-        toast.success('Profile picture updated successfully!');
+        toast.success('Profile photo updated');
       } else {
         throw new Error(response.error || 'Failed to upload profile picture');
       }
@@ -533,7 +533,7 @@ function Profile() {
         setProfile(updatedProfile);
         setOriginalProfile(updatedProfile);
 
-        toast.success('Profile picture removed successfully!');
+        toast.success('Profile photo removed');
       } else {
         throw new Error(profileResponse.error || 'Failed to remove profile picture');
       }
@@ -572,7 +572,7 @@ function Profile() {
         setOriginalProfile(updatedProfile);
 
         setShowAvatarSelector(false);
-        toast.success('Avatar selected successfully!');
+        toast.success('Avatar updated');
       } else {
         throw new Error(response.error || 'Failed to save avatar');
       }
@@ -606,7 +606,7 @@ function Profile() {
           newPassword: '',
           confirmPassword: ''
         });
-        toast.success('Password changed successfully!');
+        toast.success('Password changed');
       } else {
         throw new Error(response.error || 'Failed to change password');
       }
@@ -641,7 +641,7 @@ function Profile() {
   const handleEmailVerificationSuccess = () => {
     setShowEmailVerification(false);
     setNewEmail('');
-    toast.success('Email verified successfully!');
+    toast.success('Email verified');
 
     // Update user data in localStorage and AuthContext
     const updatedUser = { ...user, isEmailVerified: true };
@@ -669,7 +669,7 @@ function Profile() {
       // Optionally send a new OTP if needed
       const response = await authAPI.resendOtp();
       if (response.success) {
-        toast.success('New verification code sent to your email!');
+        toast.success('We sent a new code to your email');
       }
     } catch (error) {
       console.error('Failed to show email verification modal:', error);
@@ -701,7 +701,7 @@ function Profile() {
         setProfile(user);
         setOriginalProfile(user);
 
-        toast.success('Api key removed successfully!');
+        toast.success('API key removed');
       } else {
         throw new Error(profileResponse.error || 'Failed to remove api key');
       }
@@ -1036,7 +1036,7 @@ function Profile() {
                     <>
                       <span className="block">{`${balance.total} ${balance.total === 1 ? 'token' : 'tokens'}`}</span>
                       <span className="block text-sm text-gray-500 font-normal">
-                        {`${balance.purchased} purchased (refundable) + ${balance.bonus} bonus`}
+                        {`${balance.purchased} purchased + ${balance.bonus} bonus`}
                       </span>
                     </>
                   )}

@@ -71,7 +71,7 @@ const ContactUs = () => {
 
       if (response.success) {
         setSubmitStatus('success');
-        toast.success('Message sent successfully! We\'ll get back to you within 48 hours.');
+        toast.success('Message sent. We\'ll reply within 48 hours.');
         setFormData({
           name: '',
           email: '',
@@ -207,7 +207,7 @@ const ContactUs = () => {
                 <div className="mb-8 p-4 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800 rounded-2xl flex items-start gap-3">
                   <CheckCircleIcon className="w-6 h-6 text-emerald-500 flex-shrink-0" />
                   <div>
-                    <p className="text-emerald-800 dark:text-emerald-400 font-bold">Message sent successfully!</p>
+                    <p className="text-emerald-800 dark:text-emerald-400 font-bold">Message sent. We will reply within 48 hours.</p>
                     <p className="text-emerald-700/70 dark:text-emerald-400/70 text-sm">We'll get back to you within 48 hours.</p>
                   </div>
                 </div>

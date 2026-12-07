@@ -139,7 +139,7 @@ const TemplateStylingControls = ({ resumeId, currentStyling, onStylingUpdate, de
         if (onStylingUpdate) {
           onStylingUpdate(response.data.resume);
         }
-        toast.success('Template styling applied successfully!');
+        toast.success('Styling applied');
         
         // Close popup if it's open (mobile popup)
         if (onClose) {

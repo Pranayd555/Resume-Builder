@@ -536,12 +536,6 @@ export const feedbackAPI = {
     const response = await api.delete(`/feedback/${feedbackId}`, config);
     return response.data;
   },
-
-  getTestimonials: async (params = {}) => {
-    const config = createApiConfig('/feedback/public/testimonials', { params });
-    const response = await api.get('/feedback/public/testimonials', config);
-    return response.data;
-  },
 };
 
 // Contact API

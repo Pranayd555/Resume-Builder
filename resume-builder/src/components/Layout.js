@@ -18,7 +18,6 @@ const Layout = ({ children, notFound = false }) => {
     '/cancellation-refunds',
     '/shipping',
     '/contact-us',
-    '/feedback',
     '/admin-login',
     '/admin/dashboard',
     '/admin/users',

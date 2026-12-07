@@ -161,7 +161,7 @@ const CreateTemplate = () => {
 			document.body.removeChild(a);
 
 			// Show success message
-			toast.success('PDF generated successfully!');
+			toast.success('PDF ready');
 		} catch (error) {
 			console.error('Error generating PDF:', error);
 			const errorMessage = apiHelpers.formatError(error);
@@ -284,8 +284,8 @@ const CreateTemplate = () => {
 				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30 backdrop-blur-sm">
 					<div className="bg-white dark:bg-orange-50/90 rounded-2xl shadow-2xl max-w-md w-full mx-4">
 						<AILoader
-							title="AI is working on your template..."
-							subtitle="Our advanced AI is analyzing and enhancing your content to create the perfect resume template."
+							title="Building your template"
+							subtitle="This usually takes 10 to 30 seconds."
 							compact={false}
 						/>
 					</div>

@@ -76,7 +76,7 @@ function ResumePreview() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
       
-      toast.success(`Resume downloaded as ${format.toUpperCase()}!`);
+      toast.success(`Resume downloaded as ${format.toUpperCase()}`);
     } catch (error) {
       const errorMessage = error.response?.data?.error || error.message || 'Download failed';
       toast.error(errorMessage);

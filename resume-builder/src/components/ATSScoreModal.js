@@ -69,7 +69,7 @@ const ATSScoreModal = ({
   const handleSubmit = async () => {
     // Check if tokens are exhausted
     if (!canUseAI) {
-      toast.error('AI tokens exhausted! Please purchase more tokens to continue using AI features.');
+      toast.error('You have no AI tokens left. Buy tokens to keep using AI.');
       return;
     }
 
@@ -131,9 +131,8 @@ const ATSScoreModal = ({
             // Show ATS Loader when generating
             <div className="flex items-center justify-center h-[400px] max-h-[400px]">
               <AILoader
-                title="Analyzing your resume..."
-                subtitle="Our advanced AI is meticulously scanning your resume to provide a comprehensive ATS score."
-                showProgress={true}
+                title="Checking your resume"
+                subtitle="We compare your resume with common ATS rules. This usually takes 10 to 30 seconds."
               />
             </div>
           ) : (
@@ -317,20 +316,20 @@ const ATSScoreModal = ({
                     ? 'bg-gradient-to-r from-red-500 to-red-600 text-white cursor-not-allowed opacity-75'
                     : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700'
                     } ${atsGenerating ? 'opacity-50 cursor-not-allowed' : ''}`}
-                  title={isTokenExhausted ? 'AI tokens exhausted - Buy more tokens to continue' : ''}
+                  title={isTokenExhausted ? 'No AI tokens left. Buy tokens to continue.' : ''}
                 >
                   <ChartBarIcon className="h-4 w-4" />
-                  <span>{isTokenExhausted ? 'Tokens Exhausted' : 'Generate ATS Score'}</span>
+                  <span>{isTokenExhausted ? 'No tokens left' : 'Check ATS score'}</span>
                 </button>
 
                 {/* Token exhaustion message */}
                 {isTokenExhausted && (
                   <div className="mt-2 text-center">
                     <span className="text-xs text-red-500">
-                      ⚠️ AI tokens exhausted!
+                      You have no AI tokens left.
                       <Link to="/payment" className="text-blue-500 hover:text-blue-700 underline ml-1">
-                        Buy more tokens
-                      </Link> to continue using AI features.
+                        Buy tokens
+                      </Link> to keep using AI.
                     </span>
                   </div>
                 )}

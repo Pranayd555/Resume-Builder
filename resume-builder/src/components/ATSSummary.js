@@ -42,7 +42,7 @@ const ATSSummary = ({ atsAnalysis, isGenerating = false, isNewAnalysis = false, 
   };
 
   const getScoreLabel = (score) => {
-    if (score >= 80) return 'Excellent Match!';
+    if (score >= 80) return 'Strong match';
     if (score >= 60) return 'Good Match';
     if (score >= 40) return 'Fair Match';
     return 'Needs Improvement';
@@ -68,7 +68,7 @@ const ATSSummary = ({ atsAnalysis, isGenerating = false, isNewAnalysis = false, 
     }
 
     if (!canUseAI) {
-      toast.error('AI tokens exhausted! Please purchase more tokens to continue using AI features.');
+      toast.error('You have no AI tokens left. Buy tokens to keep using AI.');
       return;
     }
 
@@ -120,7 +120,7 @@ const ATSSummary = ({ atsAnalysis, isGenerating = false, isNewAnalysis = false, 
     }
 
     if (!canUseAI) {
-      toast.error('AI tokens exhausted! Please purchase more tokens to continue using AI features.');
+      toast.error('You have no AI tokens left. Buy tokens to keep using AI.');
       return;
     }
 
@@ -449,10 +449,10 @@ const ATSSummary = ({ atsAnalysis, isGenerating = false, isNewAnalysis = false, 
                     ? 'bg-gradient-to-r from-red-500 to-red-600 text-white cursor-not-allowed opacity-75' 
                     : 'bg-gradient-to-r from-blue-500 to-blue-600 text-white hover:from-blue-600 hover:to-blue-700'
                 } ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title={isTokenExhausted ? 'AI tokens exhausted - Buy more tokens to continue' : ''}
+                title={isTokenExhausted ? 'No AI tokens left. Buy tokens to continue.' : ''}
               >
                 <AdjustmentsHorizontalIcon className="w-4 h-4" />
-                {isTokenExhausted ? 'Tokens Exhausted' : 'Adjust Tone'}
+                {isTokenExhausted ? 'No tokens left' : 'Adjust Tone'}
                 <SparklesIcon className="w-3 h-3 text-yellow-300" />
               </button>
               <button
@@ -463,20 +463,20 @@ const ATSSummary = ({ atsAnalysis, isGenerating = false, isNewAnalysis = false, 
                     ? 'bg-gradient-to-r from-red-500 to-red-600 text-white cursor-not-allowed opacity-75' 
                     : 'bg-gradient-to-r from-purple-500 to-purple-600 text-white hover:from-purple-600 hover:to-purple-700'
                 } ${isProcessing ? 'opacity-50 cursor-not-allowed' : ''}`}
-                title={isTokenExhausted ? 'AI tokens exhausted - Buy more tokens to continue' : ''}
+                title={isTokenExhausted ? 'No AI tokens left. Buy tokens to continue.' : ''}
               >
                 <KeyIcon className="w-4 h-4" />
-                {isTokenExhausted ? 'Tokens Exhausted' : 'Enhance Keywords'}
+                {isTokenExhausted ? 'No tokens left' : 'Enhance Keywords'}
                 <SparklesIcon className="w-3 h-3 text-yellow-300" />
               </button>
             </div>
             <p className="text-xs text-gray-500 mt-2 text-center">
               {isTokenExhausted ? (
                 <>
-                  <span className='text-red-500'>⚠️</span>AI tokens exhausted! 
+                  You have no AI tokens left.
                   <Link to="/payment" className="text-blue-500 hover:text-blue-700 underline ml-1">
-                    Buy more tokens
-                  </Link> to continue using AI features.
+                    Buy tokens
+                  </Link> to keep using AI.
                 </>
               ) : (
                 'AI will analyze your resume and make targeted improvements'
@@ -491,12 +491,11 @@ const ATSSummary = ({ atsAnalysis, isGenerating = false, isNewAnalysis = false, 
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
           <div className="bg-white dark:bg-orange-50/90 rounded-xl shadow-2xl p-8 max-w-md w-full mx-4">
             <AILoader 
-              title={processingType === 'adjust-tone' ? 'Adjusting Resume Tone...' : 'Enhancing Keywords...'}
+              title={processingType === 'adjust-tone' ? 'Adjusting the tone' : 'Adding keywords'}
               subtitle={processingType === 'adjust-tone' 
-                ? 'Our AI is analyzing your resume and adjusting the tone to better match the job requirements.'
-                : 'Our AI is identifying and integrating relevant keywords to improve your ATS score.'
+                ? 'Rewriting your text to match the job description. This usually takes 10 to 30 seconds.'
+                : 'Adding keywords from the job description where they fit. This usually takes 10 to 30 seconds.'
               }
-              showProgress={true}
             />
           </div>
         </div>

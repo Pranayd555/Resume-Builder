@@ -127,8 +127,8 @@ const templates = [
   {
     title: 'Highlighted Statistics Banner',
     content: `<div style="background: #2563eb; color: white; padding: 5px; border-radius: 12px; text-align: center; margin: 5px 0;">
-    <h2 style="margin: 0;">75% Growth This Quarter 🚀</h2>
-    <p style="margin: 8px 0 0;">Great results achieved through teamwork and innovation.</p>
+    <h2 style="margin: 0;">Key result</h2>
+    <p style="margin: 8px 0 0;">Replace this with a number you can back up.</p>
   </div>
 `
   }

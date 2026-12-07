@@ -3,7 +3,14 @@ import { Link } from "react-router-dom";
 import AIService, { plainTextLength } from "../services/aiService";
 
 import "./AIButton.css";
-import { ArrowPathIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowPathIcon,
+  DocumentTextIcon,
+  Bars3BottomLeftIcon,
+  BriefcaseIcon,
+  ExclamationTriangleIcon,
+  PencilSquareIcon
+} from "@heroicons/react/24/outline";
 import { useAuth } from "../contexts/AuthContext";
 
 const AIButton = ({
@@ -36,7 +43,7 @@ const AIButton = ({
 
     if (!canUseAI) {
       showNotification(
-        "AI tokens exhausted! Please purchase more tokens to continue using AI features.",
+        "You have no AI tokens left. Buy tokens to keep using AI.",
         "error"
       );
       return;
@@ -112,7 +119,7 @@ const AIButton = ({
         onAIContentChange(processedText);
       }
 
-      showNotification("Content processed successfully!", "success");
+      showNotification("Done. Review the new text before saving.", "success");
     } catch (error) {
       showNotification(
         error.message || "Failed to process content. Please try again.",
@@ -189,17 +196,17 @@ const AIButton = ({
       {
         label: "Generate PDF Template",
         action: "generatePDFTemplate",
-        icon: "📋",
+        icon: DocumentTextIcon,
       },
       {
         label: "Restructure Template",
         action: "restructureTemplate",
-        icon: "🔄",
+        icon: ArrowPathIcon,
       },
     ]
     : [
-      { label: "Summarize", action: "summarize", icon: "📝" },
-      { label: "Make Professional", action: "professional", icon: "💼" },
+      { label: "Summarize", action: "summarize", icon: Bars3BottomLeftIcon },
+      { label: "Make it professional", action: "professional", icon: BriefcaseIcon },
     ];
 
   function resetToDefault() {
@@ -215,7 +222,7 @@ const AIButton = ({
       onAIContentChange(originalText);
     }
 
-    showNotification("Content processed successfully!", "success");
+    showNotification("Restored your original text.", "success");
   }
 
 
@@ -231,24 +238,24 @@ const AIButton = ({
             !editorInstance
               ? "Editor not available"
               : isTokenExhausted
-                ? "AI tokens exhausted - Buy more tokens to continue"
+                ? "No AI tokens left. Buy tokens to continue."
                 : ""
           }
         >
           {isLoading ? (
             <>
               <span className="ai-spinner"></span>
-              Processing...
+              Working…
             </>
           ) : isTokenExhausted ? (
             <>
-              <span className="ai-icon">⚠️</span>
-              Tokens Exhausted
+              <ExclamationTriangleIcon className="ai-icon w-4 h-4" aria-hidden="true" />
+              No tokens left
             </>
           ) : (
             <>
-              <span className="ai-icon">✨</span>
-              {isProMode ? "AI Pro Tools" : "AI Polish"}
+              <PencilSquareIcon className="ai-icon w-4 h-4" aria-hidden="true" />
+              {isProMode ? "AI tools" : "Improve with AI"}
             </>
           )}
         </button>
@@ -302,11 +309,11 @@ const AIButton = ({
                 disabled={isLoading || isTokenExhausted}
                 title={
                   isTokenExhausted
-                    ? "AI tokens exhausted - Buy more tokens to continue"
+                    ? "No AI tokens left. Buy tokens to continue."
                     : ""
                 }
               >
-                <span className="ai-item-icon">{item.icon}</span>
+                <item.icon className="ai-item-icon w-4 h-4" aria-hidden="true" />
                 {item.label}
               </button>
             ))}
@@ -320,14 +327,14 @@ const AIButton = ({
           <span className="text-xs text-gray-500 dark:text-gray-400">
             {isTokenExhausted ? (
               <>
-                <span className="text-red-500">⚠️</span>AI tokens exhausted!
+                You have no AI tokens left.
                 <Link
                   to="/payment"
                   className="text-blue-500 hover:text-blue-700 underline ml-1"
                 >
-                  Buy more tokens
+                  Buy tokens
                 </Link>{" "}
-                to continue using AI features.
+                to keep using AI.
               </>
             ) : (
               <>

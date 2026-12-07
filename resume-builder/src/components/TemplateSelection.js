@@ -72,7 +72,7 @@ function TemplateSelection() {
       });
       
       if (response.success) {
-        toast.success('Template selected successfully!');
+        toast.success('Template selected');
         // Navigate to preview with updated resume data
         navigate(`/resume-preview/${resumeId}`, { 
           state: { 

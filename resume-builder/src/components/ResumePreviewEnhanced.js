@@ -86,7 +86,7 @@ function ResumePreviewEnhanced() {
         window.URL.revokeObjectURL(url);
       }
       
-      toast.success('PDF downloaded successfully!');
+      toast.success('PDF downloaded');
     } catch (error) {
       const errorMessage = error.response?.data?.error || error.message || 'Download failed';
       toast.error(errorMessage);

@@ -29,164 +29,42 @@ import EmailVerification from './EmailVerification';
 import { useAuth } from '../contexts/AuthContext';
 import { PUBLIC_ROUTES } from '../constants/routes';
 
-// ATS Score Display Component
-const ATSScoreDisplay = ({ resume, isCardHovered }) => {
-  const [animatedScore, setAnimatedScore] = useState(0);
-  const [currentScoreIndex, setCurrentScoreIndex] = useState(0);
+// ATS score on a resume card: the real score if the resume was checked, otherwise a plain prompt.
+const ATSScoreDisplay = ({ resume }) => {
+  const score = resume.atsAnalysis?.overall_score;
+  const hasScore = typeof score === 'number';
 
-  const hasATSScore = resume.atsAnalysis && resume.atsAnalysis.overall_score !== null && resume.atsAnalysis.overall_score !== undefined;
-  const actualScore = hasATSScore ? resume.atsAnalysis.overall_score : null;
+  const tone = !hasScore ? 'text-gray-500 dark:text-gray-400'
+    : score >= 80 ? 'text-emerald-700 dark:text-emerald-400'
+      : score >= 60 ? 'text-lime-700 dark:text-lime-400'
+        : score >= 40 ? 'text-amber-700 dark:text-amber-400'
+          : 'text-red-600 dark:text-red-400';
+  const label = !hasScore ? 'Not checked yet'
+    : score >= 80 ? 'Strong match'
+      : score >= 60 ? 'Good match'
+        : score >= 40 ? 'Fair match'
+          : 'Needs work';
 
-  // Animation sequence for missing scores - counter from 20 to 80, then ?
-  const scoreSequence = Array.from({ length: 61 }, (_, i) => i + 20).concat(['?']);
-
-  // Get score color based on score value
-  const getScoreColor = (score) => {
-    if (score === '?') return 'text-gray-500';
-    if (score >= 80) return 'text-emerald-600';
-    if (score >= 60) return 'text-lime-600';
-    if (score >= 40) return 'text-amber-600';
-    return 'text-red-500';
-  };
-
-  // Get score label
-  const getScoreLabel = (score) => {
-    if (score === '?') return 'Analyze';
-    if (score >= 80) return 'Excellent Match!';
-    if (score >= 60) return 'Good Match';
-    if (score >= 40) return 'Fair Match';
-    return 'Needs Improvement';
-  };
-
-  // Initialize animated score with actual score if available
-  useEffect(() => {
-    if (hasATSScore) {
-      setAnimatedScore(actualScore);
-    }
-  }, [hasATSScore, actualScore]);
-
-  // Handle hover animation
-  useEffect(() => {
-    if (isCardHovered) {
-      if (hasATSScore) {
-        // Animate from 0 to actual score
-        setAnimatedScore(0);
-        const duration = 1500; // 1.5 seconds
-        const steps = 60; // 60 steps for smooth animation
-        const stepDuration = duration / steps;
-        const increment = actualScore / steps;
-
-        let currentStep = 0;
-        const interval = setInterval(() => {
-          currentStep++;
-          setAnimatedScore(Math.min(Math.round(currentStep * increment), actualScore));
-
-          if (currentStep >= steps) {
-            clearInterval(interval);
-            setAnimatedScore(actualScore);
-          }
-        }, stepDuration);
-
-        return () => clearInterval(interval);
-      } else {
-        // Animate through sequence: 20 -> 21 -> 22 -> ... -> 80 -> ?
-        setCurrentScoreIndex(0);
-        const interval = setInterval(() => {
-          setCurrentScoreIndex(prev => {
-            if (prev >= scoreSequence.length - 1) {
-              clearInterval(interval);
-              return prev;
-            }
-            return prev + 1;
-          });
-        }, 50); // Change every 50ms for faster counting
-
-        return () => clearInterval(interval);
-      }
-    } else {
-      // Reset on hover out
-      if (hasATSScore) {
-        setAnimatedScore(actualScore);
-      } else {
-        setCurrentScoreIndex(0);
-      }
-    }
-  }, [isCardHovered, hasATSScore, actualScore, scoreSequence.length]);
-
-  // Calculate circle progress
-  const getCircleProgress = () => {
-    if (hasATSScore) {
-      return isCardHovered ? animatedScore : actualScore;
-    } else {
-      if (!isCardHovered) return 0; // Show 0 by default when not hovered
-      const currentScore = scoreSequence[currentScoreIndex];
-      return currentScore === '?' ? 0 : currentScore;
-    }
-  };
-
-  const progress = getCircleProgress();
-  const circumference = 2 * Math.PI * 20; // radius = 20
-  const strokeDashoffset = circumference - (progress / 100) * circumference;
-
-  // Get the display score for color determination
-  const getDisplayScore = () => {
-    if (hasATSScore) {
-      return isCardHovered ? animatedScore : actualScore;
-    } else {
-      return isCardHovered ? scoreSequence[currentScoreIndex] : '?';
-    }
-  };
-
-  const displayScore = getDisplayScore();
+  const circumference = 2 * Math.PI * 20;
+  const offset = circumference - ((hasScore ? score : 0) / 100) * circumference;
 
   return (
     <div className="mb-4 flex items-center gap-3">
-      {/* Circular Progress */}
-      <div className="relative w-12 h-12 flex-shrink-0">
-        <svg className="w-12 h-12 transform -rotate-90" viewBox="0 0 44 44">
-          {/* Background circle */}
-          <circle
-            cx="22"
-            cy="22"
-            r="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            className="text-gray-200"
-          />
-          {/* Progress circle */}
-          <circle
-            cx="22"
-            cy="22"
-            r="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-            className={`transition-all duration-300 ${getScoreColor(displayScore)}`}
-            strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
-            style={{
-              transition: 'stroke-dashoffset 0.3s ease-in-out'
-            }}
-          />
+      <div className="relative w-12 h-12 flex-shrink-0" aria-hidden="true">
+        <svg className="w-12 h-12 -rotate-90" viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" strokeWidth="3" className="text-gray-200 dark:text-gray-700" />
+          {hasScore && (
+            <circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"
+              className={tone} strokeDasharray={circumference} strokeDashoffset={offset} />
+          )}
         </svg>
-        {/* Score text */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className={`text-sm font-bold ${getScoreColor(displayScore)}`}>
-            {hasATSScore ? (isCardHovered ? animatedScore : actualScore) :
-              (isCardHovered ? scoreSequence[currentScoreIndex] : '?')}
-          </span>
-        </div>
+        <span className={`absolute inset-0 flex items-center justify-center text-sm font-semibold ${tone}`}>
+          {hasScore ? score : '–'}
+        </span>
       </div>
-
-      {/* Score info */}
       <div className="flex-1">
-        <h4 className="text-sm font-semibold text-gray-900">ATS Score</h4>
-        <p className={`text-xs font-medium ${getScoreColor(displayScore)}`}>
-          {hasATSScore ? getScoreLabel(actualScore) :
-            (isCardHovered ? (scoreSequence[currentScoreIndex] === '?' ? 'Analyze' : 'Analyze to see score') : 'Analyze to see score')}
-        </p>
+        <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">ATS score</h4>
+        <p className={`text-xs ${tone}`}>{hasScore ? `${score}/100 · ${label}` : label}</p>
       </div>
     </div>
   );
@@ -216,7 +94,7 @@ function ResumeList() {
   const handleEmailVerificationSuccess = () => {
     setShowEmailVerification(false);
     setVerificationEmail('');
-    toast.success('Email verified successfully!');
+    toast.success('Email verified');
     // Update user data to reflect verified status
     if (user) {
       const updatedUser = { ...user, isEmailVerified: true };
@@ -562,7 +440,7 @@ function ResumeList() {
     try {
       const response = await resumeAPI.duplicateResume(resumeId);
       if (response.success) {
-        toast.success('Resume duplicated successfully!');
+        toast.success('Resume duplicated');
         fetchResumes(); // Refresh the list
       } else {
         throw new Error(response.error || 'Failed to duplicate resume');
@@ -610,7 +488,7 @@ function ResumeList() {
     try {
       const response = await resumeAPI.deleteResume(resumeToDelete.id);
       if (response.success) {
-        toast.success('Resume deleted successfully!');
+        toast.success('Resume deleted');
 
         // Fetch updated resumes
         try {
@@ -683,7 +561,7 @@ function ResumeList() {
         }
       }
 
-      toast.success('Resume downloaded successfully!');
+      toast.success('Resume downloaded');
     } catch (err) {
       const errorMessage = apiHelpers.formatError(err);
 
@@ -828,10 +706,10 @@ function ResumeList() {
             </div>
             <div>
               <p className="text-orange-500 dark:text-orange-400 font-semibold text-sm leading-snug">
-                You have 0 tokens — use AI for free!
+                You have 0 tokens left
               </p>
               <p className="text-gray-800 dark:text-gray-400  text-xs mt-0.5">
-                Bring Your Own API Key · zero cost · unlimited AI
+                Add your own Gemini API key in Profile to keep using AI. Your provider bills you, not us.
               </p>
             </div>
           </div>
@@ -1257,7 +1135,7 @@ function ResumeList() {
                   </div>
 
                   {/* ATS Score Display */}
-                  <ATSScoreDisplay resume={resume} isCardHovered={hoveredCardId === resume.id || focusedCardId === resume.id} />
+                  <ATSScoreDisplay resume={resume} />
                 </div>
 
                 {/* Card Footer */}

@@ -15,7 +15,6 @@ import {
   SunIcon,
   MoonIcon,
   StarIcon,
-  ChatBubbleLeftRightIcon,
   BugAntIcon,
   GiftIcon,
   CheckCircleIcon,
@@ -23,7 +22,7 @@ import {
   CloudArrowUpIcon,
   KeyIcon
 } from '@heroicons/react/24/outline';
-import { Slide, Roll, AttentionSeeker } from 'react-awesome-reveal';
+import { Roll, AttentionSeeker } from 'react-awesome-reveal';
 import { publicAPI } from '../../services/api';
 import { FlipText, WaveText } from '../../utils/animated-elements';
 import { SUPPORT_EMAIL } from '../../constants/brand';
@@ -54,7 +53,6 @@ const HomePage = () => {
   // stats stay null until the API answers: no made-up numbers on the page.
   const [homeData, setHomeData] = useState({
     stats: null,
-    testimonials: [],
     loading: true
   });
 
@@ -63,10 +61,9 @@ const HomePage = () => {
       try {
         const data = await publicAPI.getHomeStats();
         if (data.success) {
-          const { stats, testimonials } = data.data;
+          const { stats } = data.data;
           setHomeData({
             stats: stats && stats.totalResumes >= MIN_RESUMES_FOR_STATS ? stats : null,
-            testimonials,
             loading: false
           });
         }
@@ -621,62 +618,6 @@ const HomePage = () => {
         </div>
       </section>
 
-
-      {/* Testimonials Section */}
-      {
-        homeData.testimonials.length > 0 && (
-          <section className="py-20 overflow-hidden">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-12">
-              <div className="text-center">
-                <Slide direction="up">
-                  <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-4 flex items-center justify-center gap-3">
-                    <ChatBubbleLeftRightIcon className="w-10 h-10 text-blue-600" />
-                    What Our Users Say
-                  </h2>
-                </Slide>
-              </div>
-            </div>
-
-            <div className="relative">
-              {/* Gradient Overlays for smooth fading at edges */}
-              <div className="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-gray-50 dark:from-gray-900 to-transparent z-10 pointer-events-none mt-4 mb-4" />
-              <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-gray-50 dark:from-gray-900 to-transparent z-10 pointer-events-none mt-4 mb-4" />
-
-              <div className="flex animate-marquee motion-reduce:animate-none motion-reduce:overflow-x-auto py-4">
-                {/* Duplicate the testimonials to create a seamless loop */}
-                {[...homeData.testimonials, ...homeData.testimonials].map((testimonial, index) => (
-                  <div key={index} className="flex-shrink-0 w-80 sm:w-96 mx-4">
-                    <div className="bg-white dark:bg-gray-800 p-8 rounded-2xl shadow-lg border border-gray-100 dark:border-gray-700 h-full flex flex-col">
-                      <div className="flex mb-4" role="img" aria-label={`Rated ${testimonial.rating} out of 5`}>
-                        {[...Array(testimonial.rating)].map((_, i) => (
-                          <StarIcon key={i} className="w-5 h-5 text-yellow-400 fill-current" />
-                        ))}
-                      </div>
-                      <p className="text-gray-600 dark:text-gray-300 mb-6 italic flex-grow">
-                        "{testimonial.message}"
-                      </p>
-                      <div className="flex items-center gap-4 mt-auto">
-                        {testimonial.profileImage ? (
-                          <img
-                            src={testimonial.profileImage}
-                            alt=""
-                            className="w-10 h-10 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center text-white font-bold">
-                            {testimonial.name.charAt(0)}
-                          </div>
-                        )}
-                        <p className="font-semibold text-gray-900 dark:text-white">{testimonial.name}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )
-      }
 
       {/* CTA Section */}
       <section className="py-24 relative overflow-hidden">

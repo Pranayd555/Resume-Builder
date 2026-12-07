@@ -57,7 +57,7 @@ function Feedback() {
       });
 
       // Show success message
-      toast.success('Thank you for your feedback! We appreciate your input.');
+      toast.success('Thanks. We read every message.');
 
     } catch (error) {
       console.error('Error submitting feedback:', error);
@@ -85,7 +85,7 @@ function Feedback() {
           </button>
           <div>
             <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Feedback</h1>
-            <p className="text-gray-600 dark:text-gray-200 mt-1">I'd love to hear from you</p>
+            <p className="text-gray-600 dark:text-gray-200 mt-1">Tell us what works and what does not</p>
           </div>
         </div>
 
@@ -143,8 +143,8 @@ function Feedback() {
                   <p className="font-semibold text-gray-900">Response Time</p>
                 </div>
                 <p className="text-sm text-gray-600 leading-relaxed">
-                  I typically respond to all inquiries within 48 hours during business days. Your feedback helps me improve
-                  Presmistique - AI Resume Builder and add features that matter to you.
+                  We reply to every message within 48 hours on business days. Your feedback decides
+                  what we fix and build next.
                 </p>
               </div>
             </div>
@@ -205,7 +205,7 @@ function Feedback() {
                   onChange={(e) => handleInputChange('message', e.target.value)}
                   rows={4}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm resize-none text-gray-900 dark:text-gray-900 placeholder-gray-500 dark:placeholder-gray-500"
-                  placeholder="Tell me about your experience with Presmistique - AI Resume Builder..."
+                  placeholder="What happened, and what did you expect?"
                   required
                 />
               </div>
