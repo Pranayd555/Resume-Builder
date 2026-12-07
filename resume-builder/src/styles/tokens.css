@@ -1,0 +1,88 @@
+/*
+ * Presmistique design tokens. Every colour in the UI comes from here.
+ * See docs/DESIGN.md for when to use which token.
+ *
+ * Colours are stored as "R G B" so Tailwind can add opacity:
+ *   bg-surface, text-ink-2, border-line, bg-accent/10 ...
+ *
+ * Three neutral sets share one ink-blue accent:
+ *   :root          graphite light – the signed-in app
+ *   .paper         warm paper     – the public site (home, auth, legal)
+ *   .dark          graphite dark  – both, when dark mode is on
+ */
+
+:root {
+  /* Neutrals: graphite light */
+  --c-canvas: 250 250 250;      /* #fafafa page background */
+  --c-surface: 255 255 255;     /* #ffffff cards, inputs, menus */
+  --c-raised: 244 244 245;      /* #f4f4f5 hover rows, table heads, wells */
+  --c-line: 228 228 231;        /* #e4e4e7 borders and dividers */
+  --c-line-strong: 212 212 216; /* #d4d4d8 input borders */
+  --c-ink: 23 23 23;            /* #171717 headings, body */
+  --c-ink-2: 82 82 82;          /* #525252 secondary text */
+  --c-ink-3: 115 115 115;       /* #737373 hints, meta (AA on canvas) */
+
+  /* Accent: ink blue */
+  --c-accent: 36 69 166;        /* #2445a6 primary buttons, links, focus */
+  --c-accent-hover: 28 56 137;  /* #1c3889 */
+  --c-accent-soft: 236 240 251; /* #ecf0fb selected rows, accent wells */
+  --c-on-accent: 255 255 255;   /* text on accent */
+
+  /* Status */
+  --c-success: 31 122 77;       /* #1f7a4d */
+  --c-success-soft: 233 245 238;
+  --c-warning: 154 87 0;        /* #9a5700 */
+  --c-warning-soft: 252 243 228;
+  --c-danger: 180 35 24;        /* #b42318 */
+  --c-danger-soft: 253 236 234;
+
+  /* Signature: red-pen review mark, used on ATS feedback only */
+  --c-mark: 184 50 42;          /* #b8322a */
+
+  --shadow-color: 0 0 0;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: light;
+}
+
+.paper {
+  /* Neutrals: warm paper */
+  --c-canvas: 247 244 238;      /* #f7f4ee */
+  --c-surface: 253 251 247;     /* #fdfbf7 */
+  --c-raised: 239 233 223;      /* #efe9df */
+  --c-line: 229 221 208;        /* #e5ddd0 */
+  --c-line-strong: 214 204 188; /* #d6ccbc */
+  --c-ink: 31 27 22;            /* #1f1b16 */
+  --c-ink-2: 94 85 74;          /* #5e554a */
+  --c-ink-3: 112 103 92;        /* #70675c (AA on paper) */
+  --c-accent-soft: 233 236 244; /* #e9ecf4 */
+  --shadow-color: 60 40 10;
+}
+
+.dark,
+.dark .paper {
+  /* Neutrals: graphite dark (the public site goes graphite too) */
+  --c-canvas: 20 20 21;         /* #141415 */
+  --c-surface: 25 25 27;        /* #19191b */
+  --c-raised: 35 35 37;         /* #232325 */
+  --c-line: 44 44 47;           /* #2c2c2f */
+  --c-line-strong: 58 58 62;    /* #3a3a3e */
+  --c-ink: 237 237 237;         /* #ededed */
+  --c-ink-2: 161 161 166;       /* #a1a1a6 */
+  --c-ink-3: 133 133 139;       /* #85858b */
+
+  --c-accent: 138 164 240;      /* #8aa4f0 links, focus, accent text */
+  --c-accent-hover: 165 186 245;
+  --c-accent-soft: 31 38 61;    /* #1f263d */
+  --c-on-accent: 13 20 44;      /* dark text on the light accent */
+
+  --c-success: 76 195 138;
+  --c-success-soft: 20 46 34;
+  --c-warning: 240 179 91;
+  --c-warning-soft: 52 38 16;
+  --c-danger: 249 112 102;
+  --c-danger-soft: 58 24 22;
+  --c-mark: 239 107 95;
+
+  --shadow-color: 0 0 0;
+  color-scheme: dark;
+}

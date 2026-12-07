@@ -3,7 +3,6 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import Lottie from "lottie-react";
 import journey404Animation from '../../assets/journey_404_animation.json';
 import { ArrowLeftIcon, HomeIcon } from '@heroicons/react/24/outline';
-import AnimatedBackground from '../AnimatedBackground';
 import { useAuth } from '../../contexts/AuthContext';
 import { SUPPORT_EMAIL } from '../../constants/brand';
 
@@ -45,7 +44,6 @@ const ErrorPage = ({
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-start pt-12 sm:pt-12 px-4 relative">
-      <AnimatedBackground />
       <style>{`
         .gradient-text {
           background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);

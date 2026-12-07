@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import AnimatedBackground from './AnimatedBackground';
 import AILoader from './annimations/AILoader';
 import ResumePreviewLoader from './annimations/ResumePreviewLoader';
 import { apiHelpers, resumeAPI } from '../services/api';
@@ -189,7 +188,6 @@ const CreateTemplate = () => {
 
 	return (
 		<div className="min-h-screen relative">
-			<AnimatedBackground />
 			<div className="relative z-10 container mx-auto px-4 pt-20 pb-8">
 				<div className="max-w-6xl mx-auto">
 					{/* Back Button */}

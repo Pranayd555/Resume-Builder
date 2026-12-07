@@ -10,7 +10,6 @@ import {
   BoltIcon,
   EnvelopeIcon
 } from '@heroicons/react/24/outline';
-import AnimatedBackground from '../AnimatedBackground';
 import { LEGAL_LAST_UPDATED } from '../../constants/legal';
 import { SUPPORT_EMAIL } from '../../constants/brand';
 
@@ -42,7 +41,6 @@ const Shipping = () => {
 
   return (
     <div className="min-h-screen relative overflow-hidden bg-slate-50 dark:bg-gray-900">
-      <AnimatedBackground />
 
       <div className="relative z-10 pt-24 pb-16 px-4">
         <div className="max-w-3xl mx-auto">

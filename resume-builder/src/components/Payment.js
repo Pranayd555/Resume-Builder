@@ -11,7 +11,6 @@ import {
   KeyIcon,
   CreditCardIcon
 } from '@heroicons/react/24/outline';
-import AnimatedBackground from './AnimatedBackground';
 import { useAuth } from '../contexts/AuthContext';
 import { paymentAPI } from '../services/api';
 import { PRODUCT_NAME } from '../constants/brand';
@@ -138,7 +137,6 @@ const Payment = () => {
 
   return (
     <div className="min-h-screen relative">
-      <AnimatedBackground />
 
       {/* While payments are off: how to get tokens instead */}
       {config && !paymentsEnabled && (

@@ -13,7 +13,6 @@ import {
   EnvelopeIcon,
   EyeIcon
 } from '@heroicons/react/24/outline';
-import AnimatedBackground from '../AnimatedBackground';
 import { LEGAL_LAST_UPDATED } from '../../constants/legal';
 import { SUPPORT_EMAIL } from '../../constants/brand';
 
@@ -126,7 +125,6 @@ const PrivacyPolicy = () => {
 
   return (
     <div className="relative min-h-screen bg-slate-50 dark:bg-slate-950 transition-colors duration-300">
-      <AnimatedBackground />
 
       <main className="relative z-10 max-w-4xl mx-auto pt-24 pb-12 px-4 sm:px-6 lg:px-8">
         {/* Back Button */}

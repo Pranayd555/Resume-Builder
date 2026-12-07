@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Lottie from "lottie-react";
 import manRobotWorkAnimation from '../../assets/man_robot_work.json';
-import AnimatedBackground from '../AnimatedBackground';
 
 const OUT_MS = 300;
 
@@ -50,7 +49,6 @@ const ResumePreviewLoader = ({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-center">
-      <AnimatedBackground />
       <div className="relative z-10 flex flex-col items-center justify-center bg-white dark:bg-transparent rounded-2xl shadow-xl dark:shadow-none dark:border-none p-8 mx-4">
         <style>{`
           .gradient-text {

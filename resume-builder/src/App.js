@@ -8,7 +8,6 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { DarkModeProvider, useDarkMode } from './contexts/DarkModeContext';
 
 // Loaded up front: the shell and the landing page (what most visitors and crawlers open first)
-import AnimatedBackground from './components/AnimatedBackground';
 import Layout from './components/Layout';
 import AdminLayout from './components/admin/AdminLayout';
 import HomePage from './components/public/HomePage';
@@ -72,7 +71,6 @@ const AppContent = () => {
   // Router configuration moved outside component to prevent recreation
   return (
     <div className="App relative">
-      <AnimatedBackground />
       <div className="relative z-10">
         <Suspense fallback={<PageFallback />}>
           <RouterProvider router={router} />

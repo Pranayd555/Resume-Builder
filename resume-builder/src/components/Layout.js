@@ -1,7 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import Header from './Header';
 import RouteSeo from './RouteSeo';
+import { PUBLIC_ROUTES } from '../constants/routes';
+
+// Public pages use the warm "paper" neutrals; the signed-in app stays
+// graphite (see src/styles/tokens.css and docs/DESIGN.md).
+const PAPER_ROUTES = new Set(Object.values(PUBLIC_ROUTES));
 
 // notFound: set on the catch-all route so unknown URLs get noindex.
 const Layout = ({ children, notFound = false }) => {
@@ -31,6 +36,11 @@ const Layout = ({ children, notFound = false }) => {
   ];
   
   const shouldShowHeader = !routesWithoutHeader.includes(location.pathname);
+  const paper = notFound || PAPER_ROUTES.has(location.pathname);
+
+  useEffect(() => {
+    document.body.classList.toggle('paper', paper);
+  }, [paper]);
 
   return (
     <>
