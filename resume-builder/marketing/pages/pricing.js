@@ -1,6 +1,6 @@
 const { packs, cheapestPack, SIGNUP_TOKENS, MAX_RESUMES, BRAND_NAME } = require('../facts');
 
-const rows = packs.map((p) => `<tr><td>${p.tokens} tokens${p.popular ? ' <span class="badge">Most popular</span>' : ''}</td><td class="num">${p.priceLabel}</td><td class="num">${p.perToken}</td></tr>`).join('\n');
+const rows = packs.map((p) => `<tr><td>${p.tokens} tokens${p.popular ? ' <span class="badge">Recommended</span>' : ''}</td><td class="num">${p.priceLabel}</td><td class="num">${p.perToken}</td></tr>`).join('\n');
 
 module.exports = {
   path: '/pricing',

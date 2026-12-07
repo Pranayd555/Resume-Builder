@@ -35,8 +35,9 @@ const Layout = ({ children, notFound = false }) => {
     '/admin/settings'
   ];
   
-  const shouldShowHeader = !routesWithoutHeader.includes(location.pathname);
   const paper = notFound || PAPER_ROUTES.has(location.pathname);
+  // Public pages render their own PublicHeader, so the app header never shows there.
+  const shouldShowHeader = !paper && !routesWithoutHeader.includes(location.pathname);
 
   useEffect(() => {
     document.body.classList.toggle('paper', paper);

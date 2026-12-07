@@ -13,6 +13,7 @@ export default function Modal({ open, onClose, title, description, size = 'md', 
   const titleId = useId();
   const descId = useId();
   const panelRef = useRef(null);
+  const bodyRef = useRef(null);
   const openerRef = useRef(null);
   // Kept in a ref so a new onClose function each render does not re-run the
   // open effect (which would move focus back to the first field).
@@ -23,7 +24,8 @@ export default function Modal({ open, onClose, title, description, size = 'md', 
     if (!open) return undefined;
     openerRef.current = document.activeElement;
     const panel = panelRef.current;
-    const first = panel?.querySelector('[data-autofocus]') || panel?.querySelector(FOCUSABLE) || panel;
+    // Prefer the first field in the body over the close button.
+    const first = panel?.querySelector('[data-autofocus]') || bodyRef.current?.querySelector(FOCUSABLE) || panel?.querySelector(FOCUSABLE) || panel;
     first?.focus();
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -86,7 +88,7 @@ export default function Modal({ open, onClose, title, description, size = 'md', 
             )}
           </div>
         )}
-        <div className="overflow-y-auto px-5 py-4 sm:px-6">{children}</div>
+        <div ref={bodyRef} className="overflow-y-auto px-5 py-4 sm:px-6">{children}</div>
         {footer && (
           <div className="flex flex-col-reverse gap-2 border-t border-line px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
             {footer}

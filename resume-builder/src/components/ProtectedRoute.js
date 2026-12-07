@@ -1,7 +1,9 @@
 import React from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import AuthLoader from './annimations/AuthLoader';
+import PublicHeader from './public/PublicHeader';
+import { Button } from './ui';
 
 // Role hierarchy and permissions
 export const ROLES = {
@@ -173,39 +175,26 @@ export const UnauthorizedPage = () => {
 
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8 text-center">
-        <div className="w-16 h-16 bg-red-100 dark:bg-red-900/20 rounded-full flex items-center justify-center mx-auto mb-6">
-          <svg className="w-8 h-8 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.314 16.5c-.77.833.192 2.5 1.732 2.5z" />
-          </svg>
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+      <PublicHeader />
+      <main id="main" className="flex flex-1 items-center justify-center px-4 py-16 sm:px-6">
+        <div className="w-full max-w-xl text-center">
+          <h1 className="font-display text-4xl font-normal tracking-tight text-ink sm:text-5xl">This page isn't available</h1>
+          <p className="mt-4 text-lg leading-relaxed text-ink-2">
+            {requiredRole === ROLES.ADMIN
+              ? 'This page is only for administrators.'
+              : "Your account doesn't have access to this page."}
+          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Button variant="primary" to={getDashboardRoute()} className="w-full sm:w-auto">
+              Go to your dashboard
+            </Button>
+            <Button onClick={() => window.history.back()} className="w-full sm:w-auto">
+              Go back
+            </Button>
+          </div>
         </div>
-        
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">This page isn't available</h1>
-        
-        <p className="text-gray-600 dark:text-gray-400 mb-6">
-          {requiredRole === ROLES.ADMIN
-            ? 'This page is only for administrators.'
-            : "Your account doesn't have access to this page."}
-        </p>
-        
-        <div className="space-y-3">
-          <Link
-            to={getDashboardRoute()}
-            className="block w-full bg-gradient-to-r from-blue-600 to-purple-600 text-white py-3 px-4 rounded-lg hover:from-blue-700 hover:to-purple-700 transition-colors duration-200"
-          >
-            Go to your dashboard
-          </Link>
-          
-          <button
-            type="button"
-            onClick={() => window.history.back()}
-            className="w-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 py-3 px-4 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors duration-200"
-          >
-            Go back
-          </button>
-        </div>
-      </div>
+      </main>
     </div>
   );
 };

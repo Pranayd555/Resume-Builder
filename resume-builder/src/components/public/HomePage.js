@@ -1,730 +1,260 @@
-import React, { Suspense, useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRightIcon,
+  DocumentTextIcon,
+  PencilSquareIcon,
+  ChartBarIcon,
+  ArrowUpTrayIcon,
+  ShieldCheckIcon,
+  BugAntIcon
+} from '@heroicons/react/24/outline';
+import { CheckIcon } from '@heroicons/react/20/solid';
 import { useAuth } from '../../contexts/AuthContext';
-import { useDarkMode } from '../../contexts/DarkModeContext';
 import { useRouteScrollToTop } from '../../hooks/useAutoScroll';
 import { USER_ROUTES, ADMIN_ROUTES, PUBLIC_ROUTES } from '../../constants/routes';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import {
-  DocumentTextIcon,
-  SparklesIcon,
-  ArrowRightIcon,
-  UserIcon,
-  ChartBarIcon,
-  ShieldCheckIcon,
-  SunIcon,
-  MoonIcon,
-  StarIcon,
-  BugAntIcon,
-  GiftIcon,
-  CheckCircleIcon,
-  ArrowDownTrayIcon,
-  CloudArrowUpIcon,
-  KeyIcon
-} from '@heroicons/react/24/outline';
-import { Roll, AttentionSeeker } from 'react-awesome-reveal';
 import { publicAPI } from '../../services/api';
-import { FlipText, WaveText } from '../../utils/animated-elements';
-import { SUPPORT_EMAIL } from '../../constants/brand';
-import lazyWithRetry from '../../utils/lazyWithRetry';
+import { Button } from '../ui';
+import PublicHeader from './PublicHeader';
+import PublicFooter from './PublicFooter';
+import HeroResume from './HeroResume';
+import TemplateGrid from './TemplateGrid';
 
-// The template carousel (Swiper and its CSS) loads after the page renders.
-const TemplateShowcase = lazyWithRetry(() => import('./TemplateShowcase'));
-
-const footerLink = 'hover:text-gray-900 dark:hover:text-white transition-colors';
-
-// The stats band only appears once there are enough real resumes to be worth showing.
+// The numbers band only appears once there are enough real resumes to be worth showing.
 const MIN_RESUMES_FOR_STATS = 1000;
 const formatCount = (n) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}K+` : n.toLocaleString('en-IN'));
 
+const STEPS = [
+  { title: 'Add your details', body: 'Fill in a guided form, or upload your old resume and let AI copy the details across.' },
+  { title: 'Pick a template', body: 'Templates use real text, standard fonts and plain headings that applicant tracking systems can read.' },
+  { title: 'Download the PDF', body: 'Free, with no watermark. Come back and edit it any time.' }
+];
+
+const FREE = [
+  'Every template',
+  'Up to 3 resumes',
+  'PDF downloads with no watermark',
+  'No subscription, nothing auto-renews'
+];
+
+const PAID = [
+  '5 free AI tokens when you sign up',
+  'Packs from ₹49; tokens never expire',
+  '1 token = 1 AI action; failed actions are refunded',
+  'Or use your own Gemini API key and pay Google directly'
+];
+
+const FEATURES = [
+  { icon: DocumentTextIcon, title: 'A form that knows resumes', body: 'Sections for education, experience, projects, certifications and skills, in the order recruiters expect.' },
+  { icon: PencilSquareIcon, title: 'AI rewriting, when you ask', body: 'Turn rough notes into clear bullet points, or make a summary sound professional.' },
+  { icon: ChartBarIcon, title: 'ATS check against a job post', body: 'Paste a job description and see a score, missing keywords and what to fix.' },
+  { icon: ArrowUpTrayIcon, title: 'Import an existing resume', body: 'Upload a PDF or Word file and your details are filled into the form.' },
+  { icon: ShieldCheckIcon, title: 'Your data stays yours', body: 'Sent over HTTPS, never sold, and deleted when you delete your account.' }
+];
+
+function SectionHeading({ title, body, id }) {
+  return (
+    <div className="max-w-2xl">
+      <h2 id={id} className="font-display text-3xl font-normal tracking-tight text-ink sm:text-4xl">{title}</h2>
+      {body && <p className="mt-3 text-base text-ink-2 sm:text-lg">{body}</p>}
+    </div>
+  );
+}
+
 const HomePage = () => {
-  const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
-  const { isDarkMode, toggleDarkMode } = useDarkMode();
   useRouteScrollToTop();
-  const currentYear = new Date().getFullYear();
+  const dashboard = user?.role === 'admin' ? ADMIN_ROUTES.DASHBOARD : USER_ROUTES.DASHBOARD;
+  const startTo = isAuthenticated ? dashboard : PUBLIC_ROUTES.REGISTER;
 
-  const { scrollY } = useScroll();
-  const scale = useTransform(scrollY, [0, 300], [1, 0.8]);
-  const opacity = useTransform(scrollY, [0, 300], [1, 0.9]);
-  const textY = useTransform(scrollY, [0, 300], [0, -20]);
-  const textOpacity = useTransform(scrollY, [0, 300], [1, 0.8]);
-
-  // stats stay null until the API answers: no made-up numbers on the page.
-  const [homeData, setHomeData] = useState({
-    stats: null,
-    loading: true
-  });
+  // Stats stay null until the API answers: no made-up numbers on the page.
+  const [stats, setStats] = useState(null);
+  const [templateCount, setTemplateCount] = useState(null);
+  const onCount = useCallback((n) => setTemplateCount(n), []);
 
   useEffect(() => {
-    const fetchHomeStats = async () => {
-      try {
-        const data = await publicAPI.getHomeStats();
-        if (data.success) {
-          const { stats } = data.data;
-          setHomeData({
-            stats: stats && stats.totalResumes >= MIN_RESUMES_FOR_STATS ? stats : null,
-            loading: false
-          });
-        }
-      } catch (error) {
-        console.error('Error fetching home stats:', error);
-        setHomeData(prev => ({ ...prev, loading: false }));
-      }
-    };
-
-    fetchHomeStats();
+    publicAPI.getHomeStats()
+      .then((data) => {
+        const s = data?.success && data.data.stats;
+        if (s && s.totalResumes >= MIN_RESUMES_FOR_STATS) setStats(s);
+      })
+      .catch(() => {});
   }, []);
 
-  const features = [
-    {
-      icon: DocumentTextIcon,
-      title: "Professional Templates",
-      description: "Choose from our collection of professionally designed resume templates that are ATS-friendly and visually appealing."
-    },
-    {
-      icon: SparklesIcon,
-      title: "AI-Powered Optimization",
-      description: "Get AI-powered suggestions to improve your resume content and increase your chances of landing interviews."
-    },
-    {
-      icon: ChartBarIcon,
-      title: "ATS Score Analysis",
-      description: "Analyze your resume's compatibility with Applicant Tracking Systems and get detailed feedback."
-    },
-    {
-      icon: ShieldCheckIcon,
-      title: "Your Data, Your Call",
-      description: "Your data travels over HTTPS and we never sell your personal information. You can delete your account at any time."
-    }
-  ];
-
-  const stats = homeData.stats ? [
-    { number: formatCount(homeData.stats.totalResumes), label: "Resumes Created" },
-    homeData.stats.averageAtsScore != null && { number: `${homeData.stats.averageAtsScore}%`, label: "Avg. ATS Score" },
-    homeData.stats.totalTemplates > 0 && { number: formatCount(homeData.stats.totalTemplates), label: "Templates" },
-    homeData.stats.resumesCreatedToday > 0 && { number: formatCount(homeData.stats.resumesCreatedToday), label: "Created Today" }
+  const numbers = stats ? [
+    { value: formatCount(stats.totalResumes), label: 'resumes created' },
+    stats.averageAtsScore != null && { value: `${stats.averageAtsScore}/100`, label: 'average ATS score' },
+    stats.resumesCreatedToday > 0 && { value: formatCount(stats.resumesCreatedToday), label: 'created today' }
   ].filter(Boolean) : [];
 
-  // Helper function to get the correct dashboard route
-  const getDashboardRoute = () => {
-    if (user && user.role === 'admin') {
-      return ADMIN_ROUTES.DASHBOARD;
-    }
-    return USER_ROUTES.DASHBOARD;
-  };
-
-  // const sentence = {
-  //   hidden: { opacity: 1 },
-  //   visible: {
-  //     opacity: 1,
-  //     transition: {
-  //       delay: 0.2,
-  //       staggerChildren: 0.08, // Controls the speed of the "build"
-  //     },
-  //   },
-  // };
-
-  // const word = {
-  //   hidden: { opacity: 0, y: 10 },
-  //   visible: {
-  //     opacity: 1,
-  //     y: 0,
-  //     transition: {
-  //       duration: 0.5,
-  //       ease: "easeOut",
-  //     },
-  //   },
-  // };
-
   return (
-    <div className="min-h-screen">
-      {/* Top Announcement Banner */}
-      {!isAuthenticated && (
-        <motion.div
-          initial={{ y: -100 }}
-          animate={{ y: 0 }}
-          className="bg-indigo-600 text-white py-2 px-4 text-center text-sm font-bold sticky top-0 z-[100] shadow-lg"
-        >
-          <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-            <SparklesIcon className="w-5 h-5 hidden sm:block" aria-hidden="true" />
-            <span>
-              <span className="sm:hidden">5 free AI tokens on signup</span>
-              <span className="hidden sm:inline">Get 5 free AI tokens when you sign up. Templates and PDF downloads are always free.</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => navigate(PUBLIC_ROUTES.REGISTER)}
-              className="bg-white text-indigo-700 px-3 py-1 rounded-full text-xs hover:bg-indigo-50 transition-colors"
-            >
-              Sign up free
-            </button>
-          </div>
-        </motion.div>
-      )}
+    <div className="min-h-screen bg-canvas text-ink">
+      <PublicHeader />
 
       <main id="main">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        <div className="text-center max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-          <div className="flex flex-col items-center mb-12">
-            <motion.div
-              style={{ scale, opacity }}
-              className="relative"
-            >
-              {/* The page's largest paint: 192px file (shown at 96–128px) at high priority. */}
-              <img
-                src={isDarkMode ? "/resume-builder-logo-192-dark.png" : "/resume-builder-logo-192-light.png"}
-                width="128"
-                height="128"
-                fetchPriority="high"
-                alt=""
-                className="w-24 h-24 sm:w-32 sm:h-32 rounded-3xl shadow-2xl mb-6 transform transition-transform hover:rotate-3"
-              />
-            </motion.div>
-            <motion.div
-              style={{ y: textY, opacity: textOpacity }}
-              className="text-center"
-            >
-              {/* FlipText splits words into per-letter spans (twice, for the hover flip),
-                  so the heading's real text lives in the sr-only span. */}
-              <h1 className="text-3xl sm:text-5xl font-black text-gray-900 dark:text-white leading-[0.9] tracking-tighter">
-                <span className="sr-only">Presmistique: Free AI Resume Builder</span>
-                <span aria-hidden="true" className="block">
-                  <FlipText className="block whitespace-nowrap">
-                    PRESMISTIQUE
-                  </FlipText>
+        {/* Hero */}
+        <section className="overflow-hidden">
+          <div className="mx-auto grid max-w-page items-center gap-14 px-4 pb-20 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pb-28 lg:pt-20">
+            <div>
+              {/* One H1 carrying both the search phrase and the headline. */}
+              <h1>
+                <span className="block font-sans text-sm font-medium text-accent">Free AI resume builder for freshers and job seekers</span>
+                <span className="mt-4 block font-display text-[2.6rem] font-normal leading-[1.05] tracking-tight text-ink sm:text-6xl">
+                  A clean, ATS-friendly resume. Free to build and download.
                 </span>
               </h1>
-              <div aria-hidden="true" className="mt-2 text-sm sm:text-lg font-bold text-blue-600 dark:text-blue-400 tracking-[0.3em] uppercase">
-                <FlipText className="block whitespace-nowrap">
-                  AI Resume Builder
-                </FlipText>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">
+                Fill in a guided form, pick a template and download a PDF with no watermark.
+                Use AI only when you want it to sharpen your wording or check your resume against a job post.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Button to={startTo} variant="primary" size="lg" iconRight={ArrowRightIcon}>
+                  {isAuthenticated ? 'Go to my resumes' : 'Build my resume'}
+                </Button>
+                <Button href="/templates" size="lg">See templates</Button>
               </div>
-            </motion.div>
+              <p className="mt-4 text-sm text-ink-3">No card needed. 5 free AI tokens when you sign up.</p>
+            </div>
+            <div className="px-3 pb-6 sm:px-10 lg:px-0">
+              <HeroResume />
+            </div>
           </div>
+        </section>
 
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.4, type: "spring", stiffness: 100 }}
-            className="mb-6 flex flex-wrap justify-center gap-4"
-          >
-            <AttentionSeeker effect="pulse" duration={3000}>
-              <div className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-800 text-blue-700 dark:text-blue-300 font-bold shadow-sm">
-                <CheckCircleIcon className="w-6 h-6" />
-                <span>100% Free Downloads</span>
-              </div>
-            </AttentionSeeker>
-            <AttentionSeeker effect="pulse" duration={2000}>
-              <div className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-100 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-bold shadow-sm">
-                <DocumentTextIcon className="w-6 h-6" />
-                <span>100% Free Templates</span>
-              </div>
-            </AttentionSeeker>
-            <AttentionSeeker duration={3000}>
-              <div className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-pink-50 dark:bg-pink-900/30 border border-pink-100 dark:border-pink-800 text-pink-700 dark:text-pink-300 font-bold shadow-sm">
-                <KeyIcon className="w-6 h-6" />
-                <span>Use Your Own AI Key</span>
-              </div>
-            </AttentionSeeker>
-            <AttentionSeeker effect="pulse" duration={3000}>
-              <div className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-purple-50 dark:bg-purple-900/30 border border-purple-100 dark:border-purple-800 text-purple-700 dark:text-purple-300 font-bold shadow-sm">
-                <GiftIcon className="w-6 h-6" />
-                <span>5 Free AI Tokens on Signup!</span>
-              </div>
-            </AttentionSeeker>
-          </motion.div>
+        {/* How it works */}
+        <section aria-labelledby="how" className="border-t border-line bg-surface">
+          <div className="mx-auto max-w-page px-4 py-20 sm:px-6">
+            <SectionHeading id="how" title="How it works" body="Three steps from a blank page to a PDF you can send." />
+            <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+              {STEPS.map((step, i) => (
+                <li key={step.title} className="border-t border-line-strong pt-5">
+                  <span className="font-display text-2xl text-ink-3 tabular-nums">{i + 1}</span>
+                  <h3 className="mt-2 text-lg font-semibold text-ink">{step.title}</h3>
+                  <p className="mt-2 text-ink-2">{step.body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
 
+        {/* Templates */}
+        <section aria-labelledby="templates" className="border-t border-line">
+          <div className="mx-auto max-w-page px-4 py-20 sm:px-6">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+              <SectionHeading id="templates" title="Templates built to be read" body="Clean layouts with standard fonts and clear headings, so both software and people can scan them." />
+              <Button href="/templates" variant="link" iconRight={ArrowRightIcon} className="shrink-0">
+                {templateCount ? `Browse all ${templateCount} templates` : 'Browse all templates'}
+              </Button>
+            </div>
+            <div className="mt-10">
+              <TemplateGrid onCount={onCount} />
+            </div>
+          </div>
+        </section>
 
-          <motion.p
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.4, type: "spring", stiffness: 100 }}
-            className="text-xl sm:text-2xl text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-400 dark:to-purple-400 mb-10 max-w-3xl mx-auto font-medium"
-          >
-            Build a clean, ATS-friendly resume in minutes. Pick a template, fill in a guided form, and use AI to sharpen your wording or check your resume against a job description.
-          </motion.p>
+        {/* Real numbers, once there are enough of them */}
+        {numbers.length > 0 && (
+          <section aria-label="Usage" className="border-t border-line bg-surface">
+            <dl className="mx-auto grid max-w-page grid-cols-1 gap-8 px-4 py-14 sm:grid-cols-3 sm:px-6">
+              {numbers.map((n) => (
+                <div key={n.label}>
+                  <dt className="text-sm text-ink-2">{n.label}</dt>
+                  <dd className="mt-1 font-display text-4xl text-ink tabular-nums">{n.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
 
-          <div className="flex flex-col sm:flex-row gap-6 justify-center mb-8">
-            {isAuthenticated ? (
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => navigate(getDashboardRoute())}
-                className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-10 py-5 rounded-2xl font-bold text-xl hover:from-blue-700 hover:to-purple-700 transition-all duration-300 shadow-2xl hover:shadow-blue-500/50 flex items-center justify-center gap-3 group"
-              >
-                Enter Dashboard
-                <ArrowRightIcon className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
-              </motion.button>
-            ) : (
-              <>
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => navigate(PUBLIC_ROUTES.REGISTER)}
-                  className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-10 py-5 rounded-2xl font-bold text-xl hover:from-blue-700 hover:to-purple-700 transition-all duration-300 shadow-2xl hover:shadow-blue-500/50 flex items-center justify-center gap-3 group"
-                >
-                  Start Building Now
-                  <ArrowRightIcon className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.05, backgroundColor: "rgba(255, 255, 255, 0.1)" }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => navigate(PUBLIC_ROUTES.LOGIN)}
-                  className="border-2 border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 px-10 py-5 rounded-2xl font-bold text-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-all duration-300 flex items-center justify-center gap-3"
-                >
-                  <UserIcon className="w-6 h-6" />
-                  Login Account
-                </motion.button>
-              </>
+        {/* What's free and what costs */}
+        <section aria-labelledby="pricing" className="border-t border-line">
+          <div className="mx-auto max-w-page px-4 py-20 sm:px-6">
+            <SectionHeading id="pricing" title="Free where it matters. Pay only for AI." body="Building and downloading your resume never costs anything. AI actions use tokens you buy once." />
+            <div className="mt-10 grid gap-6 md:grid-cols-2">
+              <div className="rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
+                <h3 className="text-lg font-semibold text-ink">Always free</h3>
+                <ul className="mt-5 space-y-3">
+                  {FREE.map((item) => (
+                    <li key={item} className="flex gap-3 text-ink-2"><CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
+                <div className="flex items-baseline justify-between gap-4">
+                  <h3 className="text-lg font-semibold text-ink">AI tools, pay as you go</h3>
+                  <a href="/pricing" className="text-sm text-accent hover:text-accent-hover hover:underline underline-offset-4">See prices</a>
+                </div>
+                <ul className="mt-5 space-y-3">
+                  {PAID.map((item) => (
+                    <li key={item} className="flex gap-3 text-ink-2"><CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Features */}
+        <section aria-labelledby="features" className="border-t border-line bg-surface">
+          <div className="mx-auto max-w-page px-4 py-20 sm:px-6">
+            <SectionHeading id="features" title="What you get" />
+            <ul className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map((f) => (
+                <li key={f.title}>
+                  <f.icon className="h-6 w-6 text-ink-2" aria-hidden="true" />
+                  <h3 className="mt-3 text-base font-semibold text-ink">{f.title}</h3>
+                  <p className="mt-1.5 text-ink-2">{f.body}</p>
+                </li>
+              ))}
+              <li>
+                <a href="/features" className="inline-flex items-center gap-1.5 text-accent hover:text-accent-hover hover:underline underline-offset-4">
+                  All features <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        {/* Feedback for tokens */}
+        <section aria-labelledby="feedback" className="border-t border-line">
+          <div className="mx-auto max-w-page px-4 py-16 sm:px-6">
+            <div className="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6 shadow-card sm:p-10 md:flex-row md:items-center md:justify-between">
+              <div className="flex gap-4">
+                <BugAntIcon className="mt-1 h-6 w-6 shrink-0 text-ink-2" aria-hidden="true" />
+                <div>
+                  <h2 id="feedback" className="text-xl font-semibold text-ink">Found a bug or missing a feature?</h2>
+                  <p className="mt-2 max-w-xl text-ink-2">Tell us. If we act on your report or idea, we add free AI tokens to your account, usually within 48 hours.</p>
+                </div>
+              </div>
+              <Button to={isAuthenticated ? USER_ROUTES.FEEDBACK : PUBLIC_ROUTES.CONTACT_US} className="shrink-0">
+                {isAuthenticated ? 'Send feedback' : 'Contact us'}
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        {/* Closing call to action */}
+        <section aria-labelledby="start" className="border-t border-line bg-surface">
+          <div className="mx-auto max-w-page px-4 py-20 text-center sm:px-6">
+            <h2 id="start" className="font-display text-3xl font-normal tracking-tight text-ink sm:text-5xl">Your next application starts here</h2>
+            <p className="mx-auto mt-4 max-w-lg text-lg text-ink-2">Free to start. No card, no subscription.</p>
+            <div className="mt-8 flex justify-center">
+              <Button to={startTo} variant="primary" size="lg" iconRight={ArrowRightIcon}>
+                {isAuthenticated ? 'Go to my resumes' : 'Build my resume'}
+              </Button>
+            </div>
+            {!isAuthenticated && (
+              <p className="mt-4 text-sm text-ink-3">
+                Already have an account? <Link to={PUBLIC_ROUTES.LOGIN} className="text-accent hover:underline underline-offset-4">Log in</Link>
+              </p>
             )}
           </div>
-
-
-
-
-
-        </div>
-
-        {/* Floating Decorative Elements */}
-        <div className="absolute top-20 left-10 w-32 h-32 bg-blue-400/10 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-40 right-10 w-48 h-48 bg-purple-400/10 rounded-full blur-3xl animate-blob" />
-      </section>
-
-      {/* Process Section */}
-      <section className="py-24 bg-transparent relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-5xl font-black text-gray-900 dark:text-white mb-4">
-              How It Works
-            </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-400">
-              Three simple steps to your dream job.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {[
-              {
-                step: "01",
-                icon: CloudArrowUpIcon,
-                title: "Add Content",
-                desc: "You can enter your details yourself, or let our AI do the work by reading your resume."
-              },
-              {
-                step: "02",
-                icon: DocumentTextIcon,
-                title: "Choose Template",
-                desc: "Select from our ATS-friendly, professional templates."
-              },
-              {
-                step: "03",
-                icon: ArrowDownTrayIcon,
-                title: "Download Free",
-                desc: "Export as high-quality PDF instantly. No payment needed."
-              }
-            ].map((step, i) => (
-              <Roll
-                key={i}
-                delay={i * 100}
-                className="relative group p-8 rounded-3xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-700 hover:shadow-2xl transition-all duration-500"
-              >
-                <motion.div
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.2 }}
-                  viewport={{ once: true }}
-                >
-                  <div className="absolute -top-6 -left-6 text-6xl font-black text-blue-600/10 group-hover:text-blue-600/20 transition-colors">
-                    {step.step}
-                  </div>
-                  <div className="w-16 h-16 bg-gradient-to-br from-blue-500 to-purple-500 rounded-2xl flex items-center justify-center mb-6 shadow-lg transform group-hover:rotate-6 transition-transform">
-                    <step.icon className="w-8 h-8 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">
-                    {step.title}
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-400 leading-relaxed font-medium">
-                    {step.desc}
-                  </p>
-                </motion.div>
-              </Roll>
-            ))}
-          </div>
-        </div>
-      </section>
-
-
-      {/* Template Showcase Section */}
-      <Suspense fallback={<div className="min-h-[600px]" aria-hidden="true" />}>
-        <TemplateShowcase />
-      </Suspense>
-
-      {/* Stats Section: shown only once real numbers have loaded */}
-      {stats.length > 0 && (
-      <section className="py-20 relative overflow-hidden" >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((stat, index) => (
-              <motion.div
-                key={index}
-                initial={{ opacity: 0, scale: 0.5 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{
-                  type: "spring",
-                  stiffness: 260,
-                  damping: 20,
-                  delay: index * 0.1
-                }}
-                className="text-center group"
-              >
-                <div className="relative h-full p-8 rounded-[2rem] bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-xl group-hover:shadow-2xl transition-all duration-300">
-                  <div className="text-4xl sm:text-6xl font-black mb-2 text-transparent bg-clip-text bg-gradient-to-br from-blue-600 to-purple-600">
-                    {stat.number}
-                  </div>
-                  <div className="text-lg font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">
-                    {stat.label}
-                  </div>
-                  {/* Decorative line */}
-                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 w-0 h-1 bg-gradient-to-r from-blue-600 to-purple-600 group-hover:w-1/2 transition-all duration-500 rounded-full" />
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-      )}
-
-      <section className="py-24 relative">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-5xl font-black text-gray-900 dark:text-white mb-4">
-              Why We Are Truly Different
-            </h2>
-            <p className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto font-medium">
-              We believe building a career shouldn't cost you a fortune.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-10 max-w-6xl mx-auto">
-            {/* Competitors */}
-            <motion.div
-              initial={{ opacity: 0, x: -50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="bg-white dark:bg-gray-800/30 p-6 sm:p-10 rounded-[2.5rem] border border-gray-200 dark:border-gray-700/50"
-            >
-              <div className="flex items-center gap-3 mb-8">
-                <div className="w-12 h-12 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center">
-                  <span className="text-red-500 font-black">X</span>
-                </div>
-                <h3 className="text-2xl font-bold text-gray-700 dark:text-gray-300">Many Other Builders</h3>
-              </div>
-              <ul className="space-y-6">
-                {[
-                  "Monthly subscriptions just to keep using the tool",
-                  "Plans that renew automatically",
-                  "Free to build, but pay to download",
-                  "Watermarks on free resumes"
-                ].map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-4 text-gray-600 dark:text-gray-300 font-medium">
-                    <span className="mt-1 flex-shrink-0 w-2 h-2 rounded-full bg-red-400 dark:bg-red-600" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-
-            {/* Us */}
-            <motion.div
-              initial={{ opacity: 0, x: 50 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true }}
-              className="bg-gradient-to-br from-blue-600 to-purple-700 p-6 sm:p-10 rounded-[2.5rem] shadow-[0_20px_50px_rgba(37,99,235,0.3)] relative transform hover:scale-[1.02] transition-all duration-500 group overflow-hidden"
-            >
-              <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl group-hover:bg-white/20 transition-colors" />
-              <div className="inline-block mb-6 sm:mb-0 sm:absolute sm:top-6 sm:right-6 bg-white/20 backdrop-blur-md text-white px-5 py-2 rounded-full text-sm font-black tracking-wider uppercase">
-                Best Choice
-              </div>
-
-              <div className="flex items-center gap-3 mb-8">
-                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center">
-                  <CheckCircleIcon className="w-7 h-7 text-white" />
-                </div>
-                <h3 className="text-3xl font-black text-white">Presmistique</h3>
-              </div>
-
-              <ul className="space-y-6">
-                {[
-                  { text: "Templates, up to 3 resumes and PDF downloads, with no watermark", bold: "FREE" },
-                  { text: "No subscriptions and nothing that auto-renews", bold: "NO TRAPS" },
-                  { text: "AI token packs from ₹49 that never expire", bold: "PAY AS YOU GO" },
-                  { text: "5 free AI tokens when you sign up", bold: "BONUS" },
-                  { text: "Use your own Gemini API key and AI actions don't use tokens", bold: "BYOK" },
-                  { text: "Earn tokens for valid bug reports and ideas", bold: "REWARDS" }
-                ].map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-4 text-white/90">
-                    <div className="flex-shrink-0 w-6 h-6 rounded-full bg-white/20 flex items-center justify-center">
-                      <CheckCircleIcon className="w-4 h-4 text-white" />
-                    </div>
-                    <span className="font-medium">
-                      <span className="font-black text-white">{item.bold}:</span> {item.text}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* Bug Bounty Section */}
-      <section className="py-24 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-orange-400/5 to-purple-400/5 dark:from-orange-500/10 dark:to-purple-500/10" />
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            className="bg-white dark:bg-gray-800 p-8 md:p-16 rounded-[3rem] shadow-xl border border-orange-100 dark:border-orange-900/30 flex flex-col md:flex-row items-center gap-12"
-          >
-            <div className="flex-1 text-center md:text-left">
-              <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 font-black text-sm mb-6 uppercase tracking-widest">
-                <StarIcon className="w-4 h-4" />
-                Community Program
-              </div>
-              <h2 className="text-3xl md:text-5xl font-black text-gray-900 dark:text-white mb-6 leading-tight">
-                Help Us Build The Best Tool & <span className="text-orange-500">Earn Free Tokens</span>
-              </h2>
-              <p className="text-xl text-gray-600 dark:text-gray-400 mb-8 leading-relaxed font-medium">
-                Found a bug? Have an idea for a new feature or template? Tell us. Valid bug reports and good ideas can earn you <span className="text-orange-600 dark:text-orange-400 font-bold underline decoration-2 underline-offset-4">free AI tokens</span>.
-              </p>
-              {isAuthenticated ? <div className="flex flex-wrap justify-center md:justify-start gap-4">
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => navigate(PUBLIC_ROUTES.CONTACT_US)}
-                  className="bg-orange-500 text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-orange-600 transition-all flex items-center gap-2 shadow-lg shadow-orange-500/30"
-                >
-                  <BugAntIcon className="w-6 h-6" />
-                  Report a Bug
-                </motion.button>
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => navigate(PUBLIC_ROUTES.CONTACT_US)}
-                  className="bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-8 py-4 rounded-2xl font-bold text-lg hover:bg-white hover:text-gray-900 hover:dark:bg-gray-900 hover:dark:text-white transition-all flex items-center gap-2"
-                >
-                  <SparklesIcon className="w-6 h-6" />
-                  Suggest Enhancement
-                </motion.button>
-              </div>
-                : <div className="flex flex-wrap sm:flex-row gap-4 justify-center md:justify-start">
-                  <AttentionSeeker duration={3000}>
-                    <button
-                      onClick={() => navigate(PUBLIC_ROUTES.SIGNUP)}
-                      className="bg-gradient-to-r from-orange-400 to-pink-500 hover:from-orange-500 hover:to-pink-600 text-white font-semibold py-3 px-8 rounded-lg transition-all duration-200 transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
-                    >
-                      Sign up now
-                    </button>
-                  </AttentionSeeker>
-                  <button
-                    type="button"
-                    onClick={() => navigate(PUBLIC_ROUTES.CONTACT_US)}
-                    className="bg-transparent border-2 border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500 text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white font-semibold py-3 px-8 rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
-                  >
-                    Contact us
-                  </button>
-                </div>
-              }
-            </div>
-            <div className="flex-1 flex justify-center">
-              <motion.div
-                animate={{
-                  y: [0, -20, 0],
-                  rotate: [0, 5, 0]
-                }}
-                transition={{
-                  duration: 4,
-                  repeat: Infinity,
-                  ease: "easeInOut"
-                }}
-                className="relative"
-              >
-                <div className="w-64 h-64 md:w-80 md:h-80 bg-gradient-to-br from-orange-400 to-pink-500 rounded-[3rem] flex items-center justify-center shadow-2xl relative z-10 overflow-hidden group">
-                  <GiftIcon aria-hidden="true" className="w-32 h-32 text-white drop-shadow-2xl group-hover:scale-110 transition-transform duration-500" />
-                </div>
-                {/* Background glow */}
-                <div className="absolute inset-0 bg-orange-500 blur-[80px] opacity-30 -z-10" />
-              </motion.div>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      <section className="py-24 bg-transparent">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          <div className="text-center mb-16">
-            <motion.h2
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-3xl sm:text-5xl font-black text-gray-900 dark:text-white mb-4"
-            >
-              Power Features for Serious Roles
-            </motion.h2>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-              className="text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto font-medium"
-            >
-              Advanced technology to give you an edge over other candidates.
-            </motion.p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
-            {features.map((feature, index) => (
-              <Roll
-                key={index}
-                delay={index * 100}
-              >
-                <motion.div
-                  key={index}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  whileHover={{ y: -10 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.1 }}
-                  className="text-center p-8 backdrop-blur-md bg-white dark:bg-gray-800/40 rounded-[2.5rem] shadow-xl border border-gray-100 dark:border-gray-700 hover:shadow-2xl transition-all duration-300 h-full flex flex-col items-center group"
-                >
-                  <div className="w-20 h-20 mx-auto mb-6 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-3xl flex items-center justify-center shadow-lg group-hover:rotate-12 transition-transform duration-500">
-                    <feature.icon className="w-10 h-10 text-white" />
-                  </div>
-                  <h3 className="text-2xl font-bold text-gray-900 dark:text-white mb-4 group-hover:text-blue-600 transition-colors">
-                    {feature.title}
-                  </h3>
-                  <p className="text-gray-600 dark:text-gray-400 leading-relaxed font-medium">
-                    {feature.description}
-                  </p>
-                </motion.div>
-              </Roll>
-            ))}
-          </div>
-        </div>
-      </section>
-
-
-      {/* CTA Section */}
-      <section className="py-24 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-blue-600/5" />
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="p-6 sm:p-12 md:p-20 rounded-[2.5rem] sm:rounded-[4rem] bg-gray-900 dark:bg-white text-white dark:text-gray-900 shadow-[0_50px_100px_rgba(0,0,0,0.3)]"
-          >
-            <h2 className="text-4xl md:text-6xl font-black mb-8">
-              Start Your Journey <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-400">For Free</span>
-            </h2>
-            <div className="py-4 inline-block">
-              <WaveText className="text-gray-300 dark:text-gray-600 mb-12">
-                Free to start. No credit card, no subscription.
-              </WaveText>
-            </div>
-
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => navigate(isAuthenticated ? getDashboardRoute() : PUBLIC_ROUTES.REGISTER)}
-              className="bg-white dark:bg-gray-900 text-gray-900 dark:text-white px-8 sm:px-12 py-5 rounded-2xl font-black text-xl hover:shadow-2xl transition-all flex items-center justify-center gap-3 mx-auto mt-8"
-            >
-              {isAuthenticated ? 'Enter Dashboard' : 'Get Started Free'}
-              <ArrowRightIcon className="w-6 h-6" />
-            </motion.button>
-
-          </motion.div>
-        </div>
-      </section>
-
+        </section>
       </main>
 
-      {/* Footer: real links so crawlers can follow them. Product pages are static HTML
-          (marketing/build-static.js), so they use plain <a> for a full page load. */}
-      <footer className="backdrop-blur-md bg-white/70 dark:bg-transparent border-t border-white/20 dark:border-none py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            <div className="col-span-2 md:col-span-1">
-              <h2 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">Presmistique - AI Resume Builder</h2>
-              <p className="text-gray-600 dark:text-gray-400 mb-4">
-                Free resume templates and PDF downloads, with pay-per-use AI tools and no subscription.
-              </p>
-              <p className="text-gray-600 dark:text-gray-400">
-                <a href={`mailto:${SUPPORT_EMAIL}`} className="underline-offset-2 hover:underline hover:text-gray-900 dark:hover:text-white">{SUPPORT_EMAIL}</a>
-              </p>
-            </div>
-
-            <nav aria-labelledby="footer-product">
-              <h2 id="footer-product" className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">Product</h2>
-              <ul className="space-y-2 text-gray-600 dark:text-gray-400">
-                <li><a href="/features" className={footerLink}>Features</a></li>
-                <li><a href="/templates" className={footerLink}>Resume templates</a></li>
-                <li><a href="/ats-resume-checker" className={footerLink}>ATS resume checker</a></li>
-                <li><a href="/import-resume" className={footerLink}>Import a resume</a></li>
-                <li><a href="/pricing" className={footerLink}>Pricing</a></li>
-                <li><Link to={PUBLIC_ROUTES.BYOK} className={footerLink}>Use your own AI key</Link></li>
-              </ul>
-            </nav>
-
-            <nav aria-labelledby="footer-help">
-              <h2 id="footer-help" className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">Help</h2>
-              <ul className="space-y-2 text-gray-600 dark:text-gray-400">
-                <li><a href="/resume-builder-for-freshers" className={footerLink}>Resume for freshers</a></li>
-                <li><a href="/faq" className={footerLink}>FAQ</a></li>
-                <li><a href="/about" className={footerLink}>About</a></li>
-                <li><Link to={PUBLIC_ROUTES.CONTACT_US} className={footerLink}>Contact us</Link></li>
-                {isAuthenticated ? (
-                  <li><Link to={getDashboardRoute()} className={footerLink}>Dashboard</Link></li>
-                ) : (
-                  <li><Link to={PUBLIC_ROUTES.LOGIN} className={footerLink}>Log in</Link></li>
-                )}
-                <li>
-                  <button
-                    type="button"
-                    onClick={toggleDarkMode}
-                    className="flex items-center gap-2 hover:text-gray-900 dark:hover:text-white transition-colors"
-                  >
-                    {isDarkMode ? <SunIcon className="w-4 h-4" aria-hidden="true" /> : <MoonIcon className="w-4 h-4" aria-hidden="true" />}
-                    {isDarkMode ? 'Light mode' : 'Dark mode'}
-                  </button>
-                </li>
-              </ul>
-            </nav>
-
-            <nav aria-labelledby="footer-legal">
-              <h2 id="footer-legal" className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">Legal</h2>
-              <ul className="space-y-2 text-gray-600 dark:text-gray-400">
-                <li><Link to={PUBLIC_ROUTES.PRIVACY_POLICY} className={footerLink}>Privacy policy</Link></li>
-                <li><Link to={PUBLIC_ROUTES.TERMS_CONDITIONS} className={footerLink}>Terms and conditions</Link></li>
-                <li><Link to={PUBLIC_ROUTES.CANCELLATION_REFUNDS} className={footerLink}>Cancellation and refunds</Link></li>
-                <li><Link to={PUBLIC_ROUTES.SHIPPING} className={footerLink}>Shipping and delivery</Link></li>
-              </ul>
-            </nav>
-          </div>
-          <div className="border-t border-white/20 dark:border-orange-200/30 mt-8 pt-8 text-center text-gray-600 dark:text-gray-400">
-            <p>&copy; {currentYear} Presmistique. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
+      <PublicFooter />
     </div>
   );
 };
 
 export default HomePage;
-
