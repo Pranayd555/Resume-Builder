@@ -124,7 +124,29 @@ import { Button, Card, Field, Input, Modal, PageHeader, StatCard, Badge } from '
 - Public pages: `brand` is the main action on paper (night, turns highlighter yellow in dark mode); on night use `highlight` for the main action and `outline-night` beside it.
 - Public page shells: `AuthShell` (night side panel on large screens, form on paper), `InfoPage` (night header with `eyebrow`, `title`, `intro`; paper body), `ErrorPage` (night stage with a `code` label).
 - `Field` wires `<label for>`, hint and error (`aria-describedby`, `aria-invalid`) to its single child.
-- `Modal` handles Escape, backdrop click, focus trap and focus return.
+- `Modal` handles Escape, backdrop click, focus trap and focus return. Footer buttons wrap; with three buttons use `size="md"` or larger.
+
+### Resume editor
+
+- `ResumeForm.js` is a paper page with no night band: a top bar (back to Resumes, "Saved hh:mm",
+  Save draft, Clear), a mono eyebrow ("New resume · Step 3 of 8"), the step title as the `h1`, then
+  the step rail.
+- Step rail: eight bars with short labels. The current step is `bg-highlight`, finished steps
+  `bg-ink`. A new resume can only jump back to finished steps; an existing one can jump anywhere.
+- Each step's fields sit in one `bg-surface` card; repeated items (jobs, schools) are `bg-canvas`
+  cards inside it. Actions live in a fixed bottom bar: Previous, Save now (editing), and the
+  `brand` Next / Save resume.
+- Leaving with unsaved changes opens a `Modal`: Stay, Leave without saving, Save draft and leave.
+- CKEditor, the date picker and the dropdown read the same tokens (`CKEditor.css`,
+  `DatePicker.css`, `CustomDropdown.css`), so they follow light and dark mode.
+
+### AI suggestions
+
+AI never changes the user's text on its own. `AIButton` ("Improve with AI") opens a menu of
+actions, each costing 1 token. The result opens in a review `Modal` with "Your text" and the
+"Suggestion" side by side; "Use this" puts it in the editor and "Keep mine" closes it. The modal
+says the token is used either way. After accepting, "Restore original" brings back the text the
+resume was opened with. Nothing is saved until the resume is saved.
 
 ## Accessibility checklist
 

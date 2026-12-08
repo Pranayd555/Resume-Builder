@@ -139,7 +139,7 @@ const CustomDropdown = ({
                 <span>{selectedOption.label}</span>
               )}
               {selectedOption.badge && (
-                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-highlight text-night text-[10px] font-bold uppercase tracking-wider shrink-0">
                   {selectedOption.badge}
                 </div>
               )}
@@ -191,7 +191,7 @@ const CustomDropdown = ({
                       <span>{option.label}</span>
                     )}
                     {option.badge && (
-                      <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-yellow-100  text-yellow-700 text-[10px] font-bold uppercase tracking-wider shrink-0">
+                      <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-highlight text-night text-[10px] font-bold uppercase tracking-wider shrink-0">
                         {option.badge}
                       </div>
                     )}

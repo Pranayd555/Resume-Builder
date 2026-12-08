@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useId } from 'react';
 import { useNavigate, useLocation, Link, useBlocker } from 'react-router-dom';
 import { resumeAPI, apiHelpers, uploadAPI } from '../services/api';
 import { toast } from 'react-toastify';
@@ -23,18 +23,22 @@ import AuthLoader from './annimations/AuthLoader';
 import AILoader from './annimations/AILoader';
 import CustomDatePicker from './DatePicker';
 import CustomDropdown from './CustomDropdown';
-import Swal from 'sweetalert2';
 import ImportReviewPanel from './ImportReviewPanel';
+import { Button, Modal, controlClass } from './ui';
 
 import {
   PlusIcon,
   TrashIcon,
   ExclamationTriangleIcon,
   BoltIcon,
-  SparklesIcon,
   BookmarkIcon,
   ChevronUpIcon,
-  ChevronDownIcon
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ArrowLeftIcon,
+  CheckIcon,
+  InformationCircleIcon
 } from '@heroicons/react/24/outline';
 
 
@@ -70,37 +74,47 @@ const FormField = ({
   className = "",
   ...props
 }) => {
-  const baseClasses = "w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-all duration-200 text-gray-900 dark:text-gray-900 bg-white dark:bg-white";
-  const errorClasses = error ? "border-red-300 focus:border-red-500" : "border-gray-300";
-  const readOnlyClasses = readOnly ? "bg-gray-50 dark:bg-gray-50 cursor-not-allowed" : "";
+  const id = useId();
+  const errorId = `${id}-error`;
 
-  return (
-    <div className={`form-field ${type === 'checkbox' ? 'flex items-center space-x-2' : ''}`}>
-      <label className={`block text-sm font-medium text-gray-900 dark:text-gray-900  ${type === 'checkbox' ? 'order-2 ml-2' : 'mb-2'}`}>
-        {label} {required && <span className="text-red-500">*</span>}
-      </label>
-      {type === 'checkbox' ? (
+  if (type === 'checkbox') {
+    return (
+      <div className="form-field flex items-center gap-2">
         <input
+          id={id}
           type="checkbox"
           checked={value}
           onChange={onChange}
           onBlur={onBlur}
           readOnly={readOnly}
-          className="form-checkbox h-5 w-5 text-blue-600 rounded border-gray-300 focus:ring-blue-500"
+          className="h-4 w-4 rounded border-line-strong text-accent focus:ring-accent/40"
         />
-      ) : (
-        <input
-          type={type}
-          value={value}
-          onChange={onChange}
-          onBlur={onBlur}
-          readOnly={readOnly}
-          className={`${baseClasses} ${errorClasses} ${readOnlyClasses} ${className}`}
-          placeholder={placeholder}
-          {...props}
-        />
-      )}
-      {error && <p className="text-red-600 text-sm mt-1">{error}</p>}
+        <label htmlFor={id} className="text-sm font-medium text-ink">
+          {label} {required && <span className="text-danger">*</span>}
+        </label>
+      </div>
+    );
+  }
+
+  return (
+    <div className="form-field">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-ink">
+        {label} {required && <span className="text-danger">*</span>}
+      </label>
+      <input
+        id={id}
+        type={type}
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        readOnly={readOnly}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        className={`${controlClass} h-11 ${readOnly ? 'cursor-not-allowed bg-raised text-ink-2' : ''} ${className}`}
+        placeholder={placeholder}
+        {...props}
+      />
+      {error && <p id={errorId} className="mt-1 text-sm text-danger">{error}</p>}
     </div>
   );
 };
@@ -116,9 +130,9 @@ const TextAreaField = ({
   aiField = "general"
 }) => (
   <div>
-    <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+    <p className="mb-1.5 block text-sm font-medium text-ink">
       {label}
-    </label>
+    </p>
     <CustomCKEditorComponent
       value={value}
       onChange={onChange}
@@ -132,20 +146,20 @@ const TextAreaField = ({
 );
 
 const EmptyState = ({ icon, message }) => (
-  <div className="text-center py-8 text-gray-500">
-    <svg className="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <div className="rounded-card border border-dashed border-line-strong px-4 py-10 text-center text-ink-2">
+    <svg className="mx-auto mb-3 h-10 w-10 text-ink-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
       {icon}
     </svg>
-    <p>{message}</p>
+    <p className="text-sm">{message}</p>
   </div>
 );
 
 
 const ErrorBanner = ({ message }) => (
-  <div className="mt-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+  <div className="mt-4 rounded-control border border-danger/30 bg-danger-soft p-4" role="alert">
     <div className="flex items-center gap-2">
-      <ExclamationTriangleIcon className="w-5 h-5 text-red-600" />
-      <p className="text-red-700 text-sm font-medium">{message}</p>
+      <ExclamationTriangleIcon className="h-5 w-5 text-danger" aria-hidden="true" />
+      <p className="text-sm font-medium text-ink">{message}</p>
     </div>
   </div>
 );
@@ -169,6 +183,19 @@ const saveToLocalStorage = (formData, currentStep, isEditMode) => {
 function getProfilePicture(user) {
   return user.profilePicture?.type === 'avatar' ? user.profilePicture.avatarUrl : user.profilePicture?.type === 'uploaded' ? user.profilePicture.uploadedPhoto.url : ''
 }
+
+const STEP_TITLES = [
+  'Basic information',
+  'Personal details',
+  'Work experience',
+  'Education',
+  'Skills',
+  'Projects',
+  'Achievements',
+  'Certifications and languages'
+];
+// Short names for the step rail.
+const STEP_LABELS = ['Basics', 'Personal', 'Experience', 'Education', 'Skills', 'Projects', 'Achievements', 'Certificates'];
 
 function ResumeForm() {
   const navigate = useNavigate();
@@ -1340,38 +1367,8 @@ function ResumeForm() {
     }
   }, [editingResumeId, formData, validateForm]);
 
-  useEffect(() => {
-    if (blocker.state === 'blocked') {
-      Swal.fire({
-        title: 'Are you sure?',
-        text: 'You have unsaved changes. Do you really want to leave?',
-        icon: 'warning',
-        showCancelButton: true,
-        showDenyButton: true,
-        confirmButtonText: 'Yes, leave',
-        cancelButtonText: 'Stay',
-        denyButtonText: 'Save Draft and leave',
-        reverseButtons: true,
-        customClass: {
-          confirmButton:
-            "bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 cursor-not-allowed opacity-75",
-          cancelButton:
-            "bg-gray-200 text-gray-800 font-semibold px-4 py-2 rounded-md hover:bg-gray-300 focus:ring-2 focus:ring-gray-400",
-          denyButton: 'bg-gradient-to-r from-blue-400 to-purple-500 hover:from-blue-500 hover:to-purple-600 text-white px-4 py-2 rounded',
-        },
-      }).then(async (result) => {
-        if (result.isConfirmed) {
-          blocker.proceed();
-        } else if (result.isDenied) {
-          await saveDraft();
-          Swal.close();
-          blocker.proceed();
-        } else {
-          blocker.reset();
-        }
-      });
-    }
-  }, [blocker, saveDraft]);
+  // Leaving with unsaved changes: the prompt is a Modal (see the render).
+  const [leaving, setLeaving] = useState(false);
 
   const handleSubmit = async () => {
     let indexMap;
@@ -1477,6 +1474,15 @@ function ResumeForm() {
     }
   };
 
+  // Jump from the step rail (back to an earlier step, or any step when editing).
+  const goToStep = (step) => {
+    if (step === currentStep) return;
+    setValidationErrors({});
+    setCurrentStep(step);
+    saveToLocalStorage(formData, step, isEditMode);
+    scrollToTop();
+  };
+
   const clearFormData = () => {
     setShowClearModal(true);
   };
@@ -1523,10 +1529,10 @@ function ResumeForm() {
     const otherSteps = [...new Set(keys.map(stepForErrorKey).filter(step => step !== currentStep))].sort((a, b) => a - b);
     if (here.length === 0 && otherSteps.length === 0) return null;
     return (
-      <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg" role="alert">
+      <div className="mb-6 p-4 bg-danger-soft border border-danger/30 rounded-lg" role="alert">
         <div className="flex items-start gap-2">
-          <ExclamationTriangleIcon className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-          <div className="text-sm text-red-700">
+          <ExclamationTriangleIcon className="w-5 h-5 text-danger flex-shrink-0 mt-0.5" />
+          <div className="text-sm text-danger">
             {here.length > 0 && (
               <>
                 <p className="font-medium mb-1">Please fix the following before saving:</p>
@@ -1545,7 +1551,7 @@ function ResumeForm() {
                     key={step}
                     type="button"
                     onClick={() => setCurrentStep(step)}
-                    className="underline font-medium mr-2 hover:text-red-900"
+                    className="underline font-medium mr-2 hover:text-danger"
                   >
                     Step {step}
                   </button>
@@ -1559,7 +1565,7 @@ function ResumeForm() {
   };
 
   // Red border for inputs that have a validation error
-  const errorBorderClass = (key) => (validationErrors[key] ? 'border-red-300 focus:border-red-500' : 'border-gray-300');
+  const errorBorderClass = (key) => (validationErrors[key] ? 'border-danger focus:border-danger' : 'border-line-strong');
 
   const renderStepContent = () => {
     switch (currentStep) {
@@ -1587,20 +1593,19 @@ function ResumeForm() {
   const renderBasicInfo = () => (
     <>
       {/* Resume Upload Section - Compact */}
-      <div className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-50/50 dark:to-purple-50/50 border border-blue-200 dark:border-blue-200/50 rounded-lg p-4 mb-6">
+      <div className="bg-raised border border-line rounded-lg p-4 mb-6">
         <div className="flex items-center gap-3 mb-3">
-          <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center flex-shrink-0">
-            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div className="w-8 h-8 bg-night rounded-control flex items-center justify-center flex-shrink-0">
+            <svg className="w-4 h-4 text-highlight" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </svg>
           </div>
           <div className="flex-1">
-            <h4 className="font-medium text-gray-900 text-sm flex items-center gap-2">
-              Parse Existing Resume
-              <SparklesIcon className="w-4 h-4 text-purple-500" />
+            <h4 className="font-medium text-ink text-sm flex items-center gap-2">
+              Import an existing resume
             </h4>
-            <p className="text-xs text-gray-400 dark:text-gray-700">
-              Upload PDF/Word to auto-populate fields
+            <p className="text-xs text-ink-3 ">
+              Upload a PDF or Word file and we fill in the fields for you
             </p>
           </div>
         </div>
@@ -1627,17 +1632,17 @@ function ResumeForm() {
                 ? 'cursor-pointer'
                 : 'cursor-not-allowed opacity-50'
                 } ${isDragOver && !isTokenExhausted
-                  ? 'border-blue-500 bg-blue-100 text-blue-700'
+                  ? 'border-accent bg-accent-soft text-accent'
                   : isTokenExhausted
-                    ? 'border-red-300 bg-red-50 text-red-500'
-                    : 'border-blue-300 hover:border-blue-400 hover:bg-blue-50 text-blue-600'
+                    ? 'border-danger bg-danger-soft text-danger'
+                    : 'border-accent/40 hover:border-accent hover:bg-accent-soft text-accent'
                 }`}
               onClick={!isTokenExhausted ? triggerFileUpload : undefined}
               title={isTokenExhausted ? 'No AI tokens left. Buy tokens to continue.' : ''}
             >
               {uploadingResume ? (
                 <>
-                  <div className="w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                  <div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin"></div>
                   <span className="font-medium text-sm">Working…</span>
                 </>
               ) : isTokenExhausted ? (
@@ -1653,23 +1658,23 @@ function ResumeForm() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                   </svg>
                   <span className="font-medium text-sm">
-                    {isDragOver ? 'Drop resume here' : 'Choose File or Drag & Drop'}
+                    {isDragOver ? 'Drop resume here' : 'Choose a file or drag it here'}
                   </span>
                 </>
               )}
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-between p-2 bg-green-50 border border-green-200 rounded-lg">
+          <div className="flex items-center justify-between p-2 bg-success-soft border border-success/30 rounded-lg">
             <div className="flex items-center gap-2">
-              <svg className="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-4 h-4 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              <span className="text-xs font-medium text-green-800 truncate">{uploadedFileName}</span>
+              <span className="text-xs font-medium text-success truncate">{uploadedFileName}</span>
             </div>
             <button
               onClick={removeUploadedFile}
-              className="text-green-600 hover:text-green-800 transition-colors p-1"
+              className="text-success hover:text-success transition-colors p-1"
             >
               <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -1678,16 +1683,16 @@ function ResumeForm() {
           </div>
         )}
 
-        <p className="text-xs text-gray-500 text-center mt-2">
+        <p className="text-xs text-ink-3 text-center mt-2">
           PDF or DOCX (max 10MB)
         </p>
 
         {/* Token exhaustion message */}
         {isTokenExhausted && (
           <div className="mt-2 text-center">
-            <span className="text-xs text-red-500">
+            <span className="text-xs text-danger">
               You have no AI tokens left.
-              <Link to="/payment" className="text-blue-500 hover:text-blue-700 underline ml-1">
+              <Link to="/payment" className="text-accent hover:text-accent-hover underline ml-1">
                 Buy tokens
               </Link> to keep using AI.
             </span>
@@ -1697,7 +1702,7 @@ function ResumeForm() {
 
       {/* Basic Information Section */}
       <div className="space-y-6 mb-4 sm:mb-6">
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-900">Basic Information</h3>
+        <h3 className="text-xl font-semibold text-ink ">Basic information</h3>
         <FormField
           label="Resume Title"
           type="text"
@@ -1744,18 +1749,18 @@ function ResumeForm() {
 
   const renderPersonalInfo = () => (
     <div className="space-y-6 mb-4 sm:mb-6">
-      <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-900">Personal Information</h3>
+      <h3 className="text-xl font-semibold text-ink ">Personal information</h3>
 
       {/* Profile Data Notice */}
-      <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+      <div className="p-4 bg-accent-soft border border-accent/30 rounded-lg">
         <div className="flex items-start gap-3">
-          <svg className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5 text-accent mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <div>
-            <h3 className="text-sm font-medium text-blue-900 mb-1">Profile Data</h3>
-            <p className="text-sm text-blue-700">
-              Your <strong>Full Name</strong> and <strong>Email</strong> come from your <a href="/profile" className="underline hover:text-blue-800">profile</a>.
+            <h3 className="text-sm font-medium text-ink mb-1">Profile data</h3>
+            <p className="text-sm text-accent">
+              Your <strong>Full Name</strong> and <strong>Email</strong> come from your <a href="/profile" className="underline hover:text-accent-hover">profile</a>.
               Add the <strong>phone number</strong> you want on this resume below.
             </p>
           </div>
@@ -1840,7 +1845,7 @@ function ResumeForm() {
       {/* Header Section - Mobile Responsive */}
       <div className="space-y-4">
         <div className="flex justify-between items-center gap-4">
-          <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-900">Work Experience</h3>
+          <h3 className="text-xl font-semibold text-ink ">Work experience</h3>
 
           {/* Add Experience Button - Right aligned */}
           {!formData.isFresher && (
@@ -1855,10 +1860,10 @@ function ResumeForm() {
                 description: '',
                 achievements: []
               })}
-              className="px-4 py-2 rounded-lg transition-colors flex items-center gap-2 bg-blue-600 text-white hover:bg-blue-700"
+              className="px-4 py-2 rounded-lg transition-colors flex items-center gap-2 border border-line-strong bg-surface text-ink text-sm font-medium shadow-card hover:bg-raised"
             >
               <PlusIcon className="w-4 h-4" />
-              <span className="hidden sm:inline">Add </span>Experience
+              <span className="hidden sm:inline">Add </span>experience
             </button>
           )}
         </div>
@@ -1876,23 +1881,23 @@ function ResumeForm() {
                 handleInputChange('root', 'workExperience', []);
               }
             }}
-            className="w-4 h-4 text-blue-600 bg-gray-100 border-gray-300 rounded focus:ring-blue-500 focus:ring-2"
+            className="w-4 h-4 text-accent bg-raised border-line-strong rounded focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 focus:ring-2"
           />
-          <label htmlFor="isFresher" className="text-sm font-medium text-gray-900">
+          <label htmlFor="isFresher" className="text-sm font-medium text-ink">
             I'm a fresher (no work experience)
           </label>
         </div>
       </div>
 
       {!formData.isFresher && formData.workExperience.map((job, index) => (
-        <div key={index} data-section="workExperience" className="border border-gray-200 dark:border-gray-200/50 rounded-xl p-4 sm:p-6 space-y-4 bg-white dark:bg-orange-50/50">
+        <div key={index} data-section="workExperience" className="border border-line  rounded-card p-4 sm:p-6 space-y-4 bg-canvas">
           <div className="flex justify-between items-start gap-2">
-            <h4 className="font-medium text-gray-900 text-sm sm:text-base">Experience #{index + 1}</h4>
+            <h4 className="font-medium text-ink text-sm sm:text-base">Experience #{index + 1}</h4>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => moveArrayItem('workExperience', index, 'up')}
                 disabled={index === 0}
-                className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                 title="Move Up"
               >
                 <ChevronUpIcon className="w-4 h-4" />
@@ -1900,14 +1905,14 @@ function ResumeForm() {
               <button
                 onClick={() => moveArrayItem('workExperience', index, 'down')}
                 disabled={index === formData.workExperience.length - 1}
-                className={`p-1 rounded-md transition-colors ${index === formData.workExperience.length - 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                className={`p-1 rounded-md transition-colors ${index === formData.workExperience.length - 1 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                 title="Move Down"
               >
                 <ChevronDownIcon className="w-4 h-4" />
               </button>
               <button
                 onClick={() => removeArrayItem('workExperience', index)}
-                className="text-red-600 hover:text-red-700 p-1"
+                className="text-danger hover:text-danger p-1"
                 aria-label="Delete experience"
               >
                 <TrashIcon className="w-4 h-4" />
@@ -1917,7 +1922,7 @@ function ResumeForm() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Job Title {!formData.isFresher && '*'}
               </label>
               <input
@@ -1926,18 +1931,18 @@ function ResumeForm() {
                 value={job.jobTitle}
                 onChange={(e) => handleInputChange('workExperience', 'jobTitle', e.target.value, index)}
                 onBlur={() => handleInputBlur('workExperience', 'jobTitle', index)}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${validationErrors[`workExperience_${index}_jobTitle`]
-                  ? 'border-red-300 focus:border-red-500'
-                  : 'border-gray-300'
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${validationErrors[`workExperience_${index}_jobTitle`]
+                  ? 'border-danger focus:border-danger'
+                  : 'border-line-strong'
                   }`}
                 placeholder="Software Engineer"
               />
               {validationErrors[`workExperience_${index}_jobTitle`] && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`workExperience_${index}_jobTitle`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`workExperience_${index}_jobTitle`]}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Company {!formData.isFresher && '*'}
               </label>
               <input
@@ -1946,30 +1951,30 @@ function ResumeForm() {
                 value={job.company}
                 onChange={(e) => handleInputChange('workExperience', 'company', e.target.value, index)}
                 onBlur={() => handleInputBlur('workExperience', 'company', index)}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${validationErrors[`workExperience_${index}_company`]
-                  ? 'border-red-300 focus:border-red-500'
-                  : 'border-gray-300'
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${validationErrors[`workExperience_${index}_company`]
+                  ? 'border-danger focus:border-danger'
+                  : 'border-line-strong'
                   }`}
                 placeholder="Tech Company Inc."
               />
               {validationErrors[`workExperience_${index}_company`] && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`workExperience_${index}_company`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`workExperience_${index}_company`]}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Location
               </label>
               <input
                 type="text"
                 value={job.location}
                 onChange={(e) => handleInputChange('workExperience', 'location', e.target.value, index)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
+                className="w-full px-4 py-3 border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface "
                 placeholder="San Francisco, CA"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Start Date {!formData.isFresher && '*'}
               </label>
               <CustomDatePicker
@@ -1981,11 +1986,11 @@ function ResumeForm() {
                 placeholder="Select start date"
               />
               {validationErrors[`workExperience_${index}_startDate`] && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`workExperience_${index}_startDate`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`workExperience_${index}_startDate`]}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 End Date
               </label>
               <CustomDatePicker
@@ -1997,7 +2002,7 @@ function ResumeForm() {
                 placeholder="Select end date"
               />
               {validationErrors[`workExperience_${index}_dateRange`] && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`workExperience_${index}_dateRange`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`workExperience_${index}_dateRange`]}</p>
               )}
             </div>
             <div className="flex items-center">
@@ -2012,12 +2017,12 @@ function ResumeForm() {
                 }}
                 className="mr-2"
               />
-              <label className="text-sm text-gray-900">Currently working here</label>
+              <label className="text-sm text-ink">Currently working here</label>
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+            <label className="block text-sm font-medium text-ink  mb-2">
               Job Description
             </label>
             <CustomCKEditorComponent
@@ -2033,21 +2038,21 @@ function ResumeForm() {
       ))}
 
       {formData.isFresher ? (
-        <div className="text-center py-8 bg-blue-50 rounded-xl border border-blue-200">
+        <div className="text-center py-8 bg-raised rounded-card border border-line">
           <div className="flex items-center justify-center mb-4">
-            <svg className="w-12 h-12 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-12 h-12 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
             </svg>
           </div>
-          <h4 className="text-lg font-medium text-blue-900 mb-2">Fresher Status</h4>
-          <p className="text-blue-700">You've indicated that you're a fresher with no work experience. You can proceed to the next step.</p>
+          <h4 className="text-lg font-medium text-ink mb-2">Fresher Status</h4>
+          <p className="text-accent">You've indicated that you're a fresher with no work experience. You can proceed to the next step.</p>
         </div>
       ) : formData.workExperience.length === 0 && (
         <EmptyState
-          icon={<svg className="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          icon={<svg className="w-12 h-12 mx-auto mb-4 text-ink-3/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>}
-          message="No work experience added yet. Click 'Add Experience' to get started."
+          message="No work experience added yet. Select Add experience to get started."
         />
       )}
 
@@ -2060,7 +2065,7 @@ function ResumeForm() {
   const renderEducation = () => (
     <div className="space-y-6 mb-4 sm:mb-6">
       <div className="flex justify-between items-center">
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-900">Education</h3>
+        <h3 className="text-xl font-semibold text-ink ">Education</h3>
         <button
           onClick={() => addArrayItem('education', {
             degree: '',
@@ -2072,22 +2077,22 @@ function ResumeForm() {
             gpa: '',
             description: ''
           })}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+          className="border border-line-strong bg-surface text-ink text-sm font-medium shadow-card px-4 py-2 rounded-lg hover:bg-raised transition-colors flex items-center gap-2"
         >
           <PlusIcon className="w-4 h-4" />
-          Add Education
+          Add education
         </button>
       </div>
 
       {formData.education.map((edu, index) => (
-        <div key={index} data-section="education" className="border border-gray-200 dark:border-gray-200/50 rounded-xl p-6 space-y-4 bg-white dark:bg-orange-50/50">
+        <div key={index} data-section="education" className="border border-line  rounded-card p-6 space-y-4 bg-canvas">
           <div className="flex justify-between items-start">
-            <h4 className="font-medium text-gray-900">Education #{index + 1}</h4>
+            <h4 className="font-medium text-ink">Education #{index + 1}</h4>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => moveArrayItem('education', index, 'up')}
                 disabled={index === 0}
-                className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                 title="Move Up"
               >
                 <ChevronUpIcon className="w-4 h-4" />
@@ -2095,14 +2100,14 @@ function ResumeForm() {
               <button
                 onClick={() => moveArrayItem('education', index, 'down')}
                 disabled={index === formData.education.length - 1}
-                className={`p-1 rounded-md transition-colors ${index === formData.education.length - 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                className={`p-1 rounded-md transition-colors ${index === formData.education.length - 1 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                 title="Move Down"
               >
                 <ChevronDownIcon className="w-4 h-4" />
               </button>
               <button
                 onClick={() => removeArrayItem('education', index)}
-                className="text-red-600 hover:text-red-700 p-1"
+                className="text-danger hover:text-danger p-1"
                 aria-label="Delete education"
               >
                 <TrashIcon className="w-4 h-4" />
@@ -2112,7 +2117,7 @@ function ResumeForm() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Degree *
               </label>
               <input
@@ -2121,18 +2126,18 @@ function ResumeForm() {
                 value={edu.degree}
                 onChange={(e) => handleInputChange('education', 'degree', e.target.value, index)}
                 onBlur={() => handleInputBlur('education', 'degree', index)}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${validationErrors[`education_${index}_degree`]
-                  ? 'border-red-300 focus:border-red-500'
-                  : 'border-gray-300'
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${validationErrors[`education_${index}_degree`]
+                  ? 'border-danger focus:border-danger'
+                  : 'border-line-strong'
                   }`}
                 placeholder="Bachelor of Science in Computer Science"
               />
               {validationErrors[`education_${index}_degree`] && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`education_${index}_degree`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`education_${index}_degree`]}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Institution *
               </label>
               <input
@@ -2141,31 +2146,31 @@ function ResumeForm() {
                 value={edu.institution}
                 onChange={(e) => handleInputChange('education', 'institution', e.target.value, index)}
                 onBlur={() => handleInputBlur('education', 'institution', index)}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${validationErrors[`education_${index}_institution`]
-                  ? 'border-red-300 focus:border-red-500'
-                  : 'border-gray-300'
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${validationErrors[`education_${index}_institution`]
+                  ? 'border-danger focus:border-danger'
+                  : 'border-line-strong'
                   }`}
                 placeholder="University of California"
               />
               {validationErrors[`education_${index}_institution`] && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`education_${index}_institution`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`education_${index}_institution`]}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Location
               </label>
               <input
                 type="text"
                 value={edu.location}
                 onChange={(e) => handleInputChange('education', 'location', e.target.value, index)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
+                className="w-full px-4 py-3 border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface "
                 placeholder="Berkeley, CA"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
-                GPA <span className="text-red-500">*</span>
+              <label className="block text-sm font-medium text-ink  mb-2">
+                GPA <span className="text-danger">*</span>
               </label>
               <input
                 type="number"
@@ -2183,21 +2188,21 @@ function ResumeForm() {
                   handleInputChange('education', 'gpa', value, index);
                 }}
                 onBlur={() => handleInputBlur('education', 'gpa', index)}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${validationErrors[`education_${index}_gpa`]
-                  ? 'border-red-300 focus:border-red-500'
-                  : 'border-gray-300'
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${validationErrors[`education_${index}_gpa`]
+                  ? 'border-danger focus:border-danger'
+                  : 'border-line-strong'
                   }`}
                 placeholder="8.50 or 85"
               />
               {validationErrors[`education_${index}_gpa`] && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`education_${index}_gpa`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`education_${index}_gpa`]}</p>
               )}
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Start Date
               </label>
               <CustomDatePicker
@@ -2208,7 +2213,7 @@ function ResumeForm() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 End Date *
               </label>
               <CustomDatePicker
@@ -2221,7 +2226,7 @@ function ResumeForm() {
                 placeholder="Select end date"
               />
               {(validationErrors[`education_${index}_endDate`] || validationErrors[`education_${index}_dateRange`]) && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`education_${index}_dateRange`] || validationErrors[`education_${index}_endDate`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`education_${index}_dateRange`] || validationErrors[`education_${index}_endDate`]}</p>
               )}
             </div>
           </div>
@@ -2238,11 +2243,11 @@ function ResumeForm() {
               }}
               className="mr-2"
             />
-            <label className="text-sm text-gray-900">Currently studying here</label>
+            <label className="text-sm text-ink">Currently studying here</label>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+            <label className="block text-sm font-medium text-ink  mb-2">
               Description
             </label>
             <CustomCKEditorComponent
@@ -2259,11 +2264,11 @@ function ResumeForm() {
 
       {formData.education.length === 0 && (
         <EmptyState
-          icon={<svg className="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          icon={<svg className="w-12 h-12 mx-auto mb-4 text-ink-3/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5z" />
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
           </svg>}
-          message="No education added yet. Click 'Add Education' to get started."
+          message="No education added yet. Select Add education to get started."
         />
       )}
 
@@ -2276,35 +2281,35 @@ function ResumeForm() {
   const renderSkills = () => (
     <div className="space-y-6 mb-4 sm:mb-6">
       <div className="flex justify-between items-center">
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-900">Skills</h3>
+        <h3 className="text-xl font-semibold text-ink ">Skills</h3>
         <button
           onClick={() => addArrayItem('skills', {
             category: '',
             items: []
           })}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+          className="border border-line-strong bg-surface text-ink text-sm font-medium shadow-card px-4 py-2 rounded-lg hover:bg-raised transition-colors flex items-center gap-2"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          Add Skill Category
+          Add skill category
         </button>
       </div>
 
       {/* Quick Add Skills - Comma Separated */}
-      <div className="bg-blue-50 dark:bg-blue-50/50 border border-blue-200 dark:border-blue-200/50 rounded-xl p-6 space-y-4">
+      <div className="bg-raised border border-line rounded-card p-6 space-y-4">
         <div className="flex items-center gap-2">
-          <BoltIcon className="w-5 h-5 text-blue-600" />
-          <h4 className="font-medium text-blue-900">Quick Add Skills</h4>
+          <BoltIcon className="w-5 h-5 text-accent" />
+          <h4 className="font-medium text-ink">Quick add skills</h4>
         </div>
         <div>
-          <label className="block text-sm font-medium text-blue-700 mb-2">
+          <label className="block text-sm font-medium text-accent mb-2">
             Add multiple skills at once (comma-separated)
           </label>
           <input
             type="text"
             placeholder="React, Node.js, MongoDB, JavaScript, Python, AWS"
-            className="w-full px-4 py-3 border border-blue-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
+            className="w-full px-4 py-3 border border-accent/40 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 focus:border-accent text-ink  bg-surface "
             onKeyDown={(e) => {
               if (e.key === 'Enter' && e.target.value.trim()) {
                 e.preventDefault();
@@ -2339,21 +2344,21 @@ function ResumeForm() {
               }
             }}
           />
-          <p className="text-xs text-blue-600 mt-1">
+          <p className="text-xs text-accent mt-1">
             Tip: type several skills separated by commas, then press Enter to add them all.
           </p>
         </div>
       </div>
 
       {formData.skills.map((skillCategory, categoryIndex) => (
-        <div key={categoryIndex} data-section="skills" className="border border-gray-200 dark:border-gray-200/50 rounded-xl p-6 space-y-4 bg-white dark:bg-orange-50/50">
+        <div key={categoryIndex} data-section="skills" className="border border-line  rounded-card p-6 space-y-4 bg-canvas">
           <div className="flex justify-between items-start">
-            <h4 className="font-medium text-gray-900">Skill Category #{categoryIndex + 1}</h4>
+            <h4 className="font-medium text-ink">Skill Category #{categoryIndex + 1}</h4>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => moveArrayItem('skills', categoryIndex, 'up')}
                 disabled={categoryIndex === 0}
-                className={`p-1 rounded-md transition-colors ${categoryIndex === 0 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                className={`p-1 rounded-md transition-colors ${categoryIndex === 0 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                 title="Move Up"
               >
                 <ChevronUpIcon className="w-4 h-4" />
@@ -2361,14 +2366,14 @@ function ResumeForm() {
               <button
                 onClick={() => moveArrayItem('skills', categoryIndex, 'down')}
                 disabled={categoryIndex === formData.skills.length - 1}
-                className={`p-1 rounded-md transition-colors ${categoryIndex === formData.skills.length - 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                className={`p-1 rounded-md transition-colors ${categoryIndex === formData.skills.length - 1 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                 title="Move Down"
               >
                 <ChevronDownIcon className="w-4 h-4" />
               </button>
               <button
                 onClick={() => removeArrayItem('skills', categoryIndex)}
-                className="text-red-600 hover:text-red-700 p-1"
+                className="text-danger hover:text-danger p-1"
                 aria-label="Delete skill category"
               >
                 <TrashIcon className="w-4 h-4" />
@@ -2377,7 +2382,7 @@ function ResumeForm() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+            <label className="block text-sm font-medium text-ink  mb-2">
               Category Name *
             </label>
             <input
@@ -2394,24 +2399,24 @@ function ResumeForm() {
                   return newErrors;
                 });
               }}
-              className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${errorBorderClass('skills_' + categoryIndex + '_category')}`}
+              className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${errorBorderClass('skills_' + categoryIndex + '_category')}`}
               placeholder="e.g., Programming Languages, Tools, Frameworks"
             />
             {validationErrors[`skills_${categoryIndex}_category`] && (
-              <p className="text-red-600 text-sm mt-1">{validationErrors[`skills_${categoryIndex}_category`]}</p>
+              <p className="text-danger text-sm mt-1">{validationErrors[`skills_${categoryIndex}_category`]}</p>
             )}
           </div>
 
           <div>
             <div className="flex justify-between items-center mb-2">
-              <label className="block text-sm font-medium text-gray-700">
+              <label className="block text-sm font-medium text-ink">
                 Skills
               </label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   placeholder="Add multiple skills: React, Node.js, MongoDB"
-                  className="px-3 py-1 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
+                  className="px-3 py-1 text-sm border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface "
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && e.target.value.trim()) {
                       e.preventDefault();
@@ -2438,7 +2443,7 @@ function ResumeForm() {
                     newSkills[categoryIndex].items.push({ name: '', level: 'intermediate' });
                     setFormData(prev => ({ ...prev, skills: newSkills }));
                   }}
-                  className="text-blue-600 hover:text-blue-700 text-sm flex items-center gap-1"
+                  className="text-accent hover:text-accent-hover text-sm flex items-center gap-1"
                 >
                   <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -2468,14 +2473,14 @@ function ResumeForm() {
                         });
                       }
                     }}
-                    className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${validationErrors[`skills_${categoryIndex}_${skillIndex}_name`]
-                      ? 'border-red-300 focus:border-red-500'
-                      : 'border-gray-300'
+                    className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${validationErrors[`skills_${categoryIndex}_${skillIndex}_name`]
+                      ? 'border-danger focus:border-danger'
+                      : 'border-line-strong'
                       }`}
                     placeholder="Skill name"
                   />
                   {validationErrors[`skills_${categoryIndex}_${skillIndex}_name`] && (
-                    <p className="text-red-600 text-xs mt-1">
+                    <p className="text-danger text-xs mt-1">
                       {validationErrors[`skills_${categoryIndex}_${skillIndex}_name`]}
                     </p>
                   )}
@@ -2501,8 +2506,8 @@ function ResumeForm() {
                     onClick={() => moveSkillItem(categoryIndex, skillIndex, 'up')}
                     disabled={skillIndex === 0}
                     className={`p-2 rounded-md transition-colors ${skillIndex === 0
-                      ? 'text-gray-300 cursor-not-allowed'
-                      : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'
+                      ? 'text-ink-3/50 cursor-not-allowed'
+                      : 'text-ink-2 hover:bg-raised hover:text-accent'
                       }`}
                     title="Move Up"
                   >
@@ -2512,8 +2517,8 @@ function ResumeForm() {
                     onClick={() => moveSkillItem(categoryIndex, skillIndex, 'down')}
                     disabled={skillIndex === skillCategory.items.length - 1}
                     className={`p-2 rounded-md transition-colors ${skillIndex === skillCategory.items.length - 1
-                      ? 'text-gray-300 cursor-not-allowed'
-                      : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'
+                      ? 'text-ink-3/50 cursor-not-allowed'
+                      : 'text-ink-2 hover:bg-raised hover:text-accent'
                       }`}
                     title="Move Down"
                   >
@@ -2532,7 +2537,7 @@ function ResumeForm() {
                         return newErrors;
                       });
                     }}
-                    className="text-red-600 hover:text-red-700 p-2 flex-shrink-0"
+                    className="text-danger hover:text-danger p-2 flex-shrink-0"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -2547,10 +2552,10 @@ function ResumeForm() {
 
       {formData.skills.length === 0 && (
         <EmptyState
-          icon={<svg className="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          icon={<svg className="w-12 h-12 mx-auto mb-4 text-ink-3/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
           </svg>}
-          message="No skills added yet. Use the 'Quick Add' section above or click 'Add Skill Category' to get started."
+          message="No skills added yet. Use Quick add skills above or select Add skill category to get started."
         />
       )}
 
@@ -2564,7 +2569,7 @@ function ResumeForm() {
   const renderProjects = () => (
     <div className="space-y-6 mb-4 sm:mb-6">
       <div className="flex justify-between items-center">
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-900">Projects</h3>
+        <h3 className="text-xl font-semibold text-ink ">Projects</h3>
         <button
           onClick={() => addArrayItem('projects', {
             name: '',
@@ -2575,24 +2580,24 @@ function ResumeForm() {
             startDate: '',
             endDate: ''
           })}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+          className="border border-line-strong bg-surface text-ink text-sm font-medium shadow-card px-4 py-2 rounded-lg hover:bg-raised transition-colors flex items-center gap-2"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          Add Project
+          Add project
         </button>
       </div>
 
       {formData.projects.map((project, index) => (
-        <div key={index} data-section="projects" className="border border-gray-200 dark:border-gray-200/50 rounded-xl p-6 space-y-4 bg-white dark:bg-orange-50/50">
+        <div key={index} data-section="projects" className="border border-line  rounded-card p-6 space-y-4 bg-canvas">
           <div className="flex justify-between items-start">
-            <h4 className="font-medium text-gray-900">Project #{index + 1}</h4>
+            <h4 className="font-medium text-ink">Project #{index + 1}</h4>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => moveArrayItem('projects', index, 'up')}
                 disabled={index === 0}
-                className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                 title="Move Up"
               >
                 <ChevronUpIcon className="w-4 h-4" />
@@ -2600,14 +2605,14 @@ function ResumeForm() {
               <button
                 onClick={() => moveArrayItem('projects', index, 'down')}
                 disabled={index === formData.projects.length - 1}
-                className={`p-1 rounded-md transition-colors ${index === formData.projects.length - 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                className={`p-1 rounded-md transition-colors ${index === formData.projects.length - 1 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                 title="Move Down"
               >
                 <ChevronDownIcon className="w-4 h-4" />
               </button>
               <button
                 onClick={() => removeArrayItem('projects', index)}
-                className="text-red-600 hover:text-red-700 p-1"
+                className="text-danger hover:text-danger p-1"
                 aria-label="Delete project"
               >
                 <TrashIcon className="w-4 h-4" />
@@ -2617,7 +2622,7 @@ function ResumeForm() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Project Name *
               </label>
               <input
@@ -2625,18 +2630,18 @@ function ResumeForm() {
                 required
                 value={project.name}
                 onChange={(e) => handleInputChange('projects', 'name', e.target.value, index)}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${validationErrors[`projects_${index}_name`]
-                  ? 'border-red-300 focus:border-red-500'
-                  : 'border-gray-300'
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${validationErrors[`projects_${index}_name`]
+                  ? 'border-danger focus:border-danger'
+                  : 'border-line-strong'
                   }`}
                 placeholder="E-commerce Website"
               />
               {validationErrors[`projects_${index}_name`] && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`projects_${index}_name`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`projects_${index}_name`]}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Technologies (comma-separated)
               </label>
               <input
@@ -2653,41 +2658,41 @@ function ResumeForm() {
                   const techs = e.target.value.split(',').map(tech => tech.trim()).filter(tech => tech);
                   handleInputChange('projects', 'technologies', techs, index);
                 }}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${errorBorderClass('projects_' + index + '_technologies')}`}
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${errorBorderClass('projects_' + index + '_technologies')}`}
                 placeholder="React, Node.js, MongoDB"
               />
               {validationErrors[`projects_${index}_technologies`] && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`projects_${index}_technologies`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`projects_${index}_technologies`]}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Project URL
               </label>
               <input
                 type="url"
                 value={project.url}
                 onChange={(e) => handleInputChange('projects', 'url', e.target.value, index)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
+                className="w-full px-4 py-3 border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface "
                 placeholder="https://myproject.com"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 GitHub URL
               </label>
               <input
                 type="url"
                 value={project.githubUrl}
                 onChange={(e) => handleInputChange('projects', 'githubUrl', e.target.value, index)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
+                className="w-full px-4 py-3 border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface "
                 placeholder="https://github.com/username/project"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+            <label className="block text-sm font-medium text-ink  mb-2">
               Description
             </label>
             <CustomCKEditorComponent
@@ -2704,10 +2709,10 @@ function ResumeForm() {
 
       {formData.projects.length === 0 && (
         <EmptyState
-          icon={<svg className="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          icon={<svg className="w-12 h-12 mx-auto mb-4 text-ink-3/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
           </svg>}
-          message="No projects added yet. Click 'Add Project' to get started."
+          message="No projects added yet. Select Add project to get started."
         />
       )}
     </div>
@@ -2716,7 +2721,7 @@ function ResumeForm() {
   const renderAchievements = () => (
     <div className="space-y-6 mb-4 sm:mb-6">
       <div className="flex justify-between items-center">
-        <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-900">Achievements & Awards</h3>
+        <h3 className="text-xl font-semibold text-ink ">Achievements and awards</h3>
         <button
           onClick={() => addArrayItem('achievements', {
             title: '',
@@ -2724,24 +2729,24 @@ function ResumeForm() {
             date: '',
             issuer: ''
           })}
-          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+          className="border border-line-strong bg-surface text-ink text-sm font-medium shadow-card px-4 py-2 rounded-lg hover:bg-raised transition-colors flex items-center gap-2"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          Add Achievement
+          Add achievement
         </button>
       </div>
 
       {formData.achievements.map((achievement, index) => (
-        <div key={index} data-section="achievements" className="border border-gray-200 dark:border-gray-200/50 rounded-xl p-6 space-y-4 bg-white dark:bg-orange-50/50">
+        <div key={index} data-section="achievements" className="border border-line  rounded-card p-6 space-y-4 bg-canvas">
           <div className="flex justify-between items-start">
-            <h4 className="font-medium text-gray-900">Achievement #{index + 1}</h4>
+            <h4 className="font-medium text-ink">Achievement #{index + 1}</h4>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => moveArrayItem('achievements', index, 'up')}
                 disabled={index === 0}
-                className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                 title="Move Up"
               >
                 <ChevronUpIcon className="w-4 h-4" />
@@ -2749,14 +2754,14 @@ function ResumeForm() {
               <button
                 onClick={() => moveArrayItem('achievements', index, 'down')}
                 disabled={index === formData.achievements.length - 1}
-                className={`p-1 rounded-md transition-colors ${index === formData.achievements.length - 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                className={`p-1 rounded-md transition-colors ${index === formData.achievements.length - 1 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                 title="Move Down"
               >
                 <ChevronDownIcon className="w-4 h-4" />
               </button>
               <button
                 onClick={() => removeArrayItem('achievements', index)}
-                className="text-red-600 hover:text-red-700 p-1"
+                className="text-danger hover:text-danger p-1"
                 aria-label="Delete achievement"
               >
                 <TrashIcon className="w-4 h-4" />
@@ -2766,7 +2771,7 @@ function ResumeForm() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Title *
               </label>
               <input
@@ -2774,30 +2779,30 @@ function ResumeForm() {
                 required
                 value={achievement.title}
                 onChange={(e) => handleInputChange('achievements', 'title', e.target.value, index)}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${validationErrors[`achievements_${index}_title`]
-                  ? 'border-red-300 focus:border-red-500'
-                  : 'border-gray-300'
+                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${validationErrors[`achievements_${index}_title`]
+                  ? 'border-danger focus:border-danger'
+                  : 'border-line-strong'
                   }`}
                 placeholder="Employee of the Year"
               />
               {validationErrors[`achievements_${index}_title`] && (
-                <p className="text-red-600 text-sm mt-1">{validationErrors[`achievements_${index}_title`]}</p>
+                <p className="text-danger text-sm mt-1">{validationErrors[`achievements_${index}_title`]}</p>
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Issuer
               </label>
               <input
                 type="text"
                 value={achievement.issuer}
                 onChange={(e) => handleInputChange('achievements', 'issuer', e.target.value, index)}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
+                className="w-full px-4 py-3 border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface "
                 placeholder="Company Name"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+              <label className="block text-sm font-medium text-ink  mb-2">
                 Date
               </label>
               <CustomDatePicker
@@ -2809,7 +2814,7 @@ function ResumeForm() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+            <label className="block text-sm font-medium text-ink  mb-2">
               Description
             </label>
             <CustomCKEditorComponent
@@ -2826,10 +2831,10 @@ function ResumeForm() {
 
       {formData.achievements.length === 0 && (
         <EmptyState
-          icon={<svg className="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          icon={<svg className="w-12 h-12 mx-auto mb-4 text-ink-3/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
           </svg>}
-          message="No achievements added yet. Click 'Add Achievement' to get started."
+          message="No achievements added yet. Select Add achievement to get started."
         />
       )}
     </div>
@@ -2840,7 +2845,7 @@ function ResumeForm() {
       {/* Certifications */}
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-900">Certifications</h3>
+          <h3 className="text-xl font-semibold text-ink ">Certifications</h3>
           <button
             onClick={() => addArrayItem('certifications', {
               name: '',
@@ -2850,24 +2855,24 @@ function ResumeForm() {
               credentialId: '',
               url: ''
             })}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+            className="border border-line-strong bg-surface text-ink text-sm font-medium shadow-card px-4 py-2 rounded-lg hover:bg-raised transition-colors flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            Add Certification
+            Add certification
           </button>
         </div>
 
         {/* Certification Requirements Notice */}
-        <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+        <div className="p-4 bg-accent-soft border border-accent/30 rounded-lg">
           <div className="flex items-start gap-3">
-            <svg className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-5 h-5 text-accent mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <div>
-              <h3 className="text-sm font-medium text-blue-900 mb-1">Certification Requirements</h3>
-              <p className="text-sm text-blue-700">
+              <h3 className="text-sm font-medium text-ink mb-1">Certification requirements</h3>
+              <p className="text-sm text-accent">
                 If you add a certification, the <strong>Certification Name</strong> and <strong>Issuer</strong> are required fields.
                 Other fields like dates, credential ID, and verification URL are optional.
               </p>
@@ -2876,14 +2881,14 @@ function ResumeForm() {
         </div>
 
         {formData.certifications.map((cert, index) => (
-          <div key={index} data-section="certifications" className="border border-gray-200 dark:border-gray-200/50 rounded-xl p-6 space-y-4 bg-white dark:bg-orange-50/50">
+          <div key={index} data-section="certifications" className="border border-line  rounded-card p-6 space-y-4 bg-canvas">
             <div className="flex justify-between items-start">
-              <h4 className="font-medium text-gray-900">Certification #{index + 1}</h4>
+              <h4 className="font-medium text-ink">Certification #{index + 1}</h4>
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => moveArrayItem('certifications', index, 'up')}
                   disabled={index === 0}
-                  className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                  className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                   title="Move Up"
                 >
                   <ChevronUpIcon className="w-4 h-4" />
@@ -2891,14 +2896,14 @@ function ResumeForm() {
                 <button
                   onClick={() => moveArrayItem('certifications', index, 'down')}
                   disabled={index === formData.certifications.length - 1}
-                  className={`p-1 rounded-md transition-colors ${index === formData.certifications.length - 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                  className={`p-1 rounded-md transition-colors ${index === formData.certifications.length - 1 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                   title="Move Down"
                 >
                   <ChevronDownIcon className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => removeArrayItem('certifications', index)}
-                  className="text-red-600 hover:text-red-700 p-1"
+                  className="text-danger hover:text-danger p-1"
                   aria-label="Delete certification"
                 >
                   <TrashIcon className="w-4 h-4" />
@@ -2908,8 +2913,8 @@ function ResumeForm() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
-                  Certification Name <span className="text-red-500">*</span>
+                <label className="block text-sm font-medium text-ink  mb-2">
+                  Certification Name <span className="text-danger">*</span>
                 </label>
                 <input
                   type="text"
@@ -2917,19 +2922,19 @@ function ResumeForm() {
                   value={cert.name}
                   onChange={(e) => handleInputChange('certifications', 'name', e.target.value, index)}
                   onBlur={() => handleInputBlur('certifications', 'name', index)}
-                  className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${validationErrors[`certifications_${index}_name`]
-                    ? 'border-red-300 focus:border-red-500'
-                    : 'border-gray-300'
+                  className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${validationErrors[`certifications_${index}_name`]
+                    ? 'border-danger focus:border-danger'
+                    : 'border-line-strong'
                     }`}
                   placeholder="AWS Certified Solutions Architect"
                 />
                 {validationErrors[`certifications_${index}_name`] && (
-                  <p className="text-red-600 text-sm mt-1">{validationErrors[`certifications_${index}_name`]}</p>
+                  <p className="text-danger text-sm mt-1">{validationErrors[`certifications_${index}_name`]}</p>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
-                  Issuer <span className="text-red-500">*</span>
+                <label className="block text-sm font-medium text-ink  mb-2">
+                  Issuer <span className="text-danger">*</span>
                 </label>
                 <input
                   type="text"
@@ -2937,18 +2942,18 @@ function ResumeForm() {
                   value={cert.issuer}
                   onChange={(e) => handleInputChange('certifications', 'issuer', e.target.value, index)}
                   onBlur={() => handleInputBlur('certifications', 'issuer', index)}
-                  className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${validationErrors[`certifications_${index}_issuer`]
-                    ? 'border-red-300 focus:border-red-500'
-                    : 'border-gray-300'
+                  className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface  ${validationErrors[`certifications_${index}_issuer`]
+                    ? 'border-danger focus:border-danger'
+                    : 'border-line-strong'
                     }`}
                   placeholder="Amazon Web Services"
                 />
                 {validationErrors[`certifications_${index}_issuer`] && (
-                  <p className="text-red-600 text-sm mt-1">{validationErrors[`certifications_${index}_issuer`]}</p>
+                  <p className="text-danger text-sm mt-1">{validationErrors[`certifications_${index}_issuer`]}</p>
                 )}
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+                <label className="block text-sm font-medium text-ink  mb-2">
                   Issue Date
                 </label>
                 <CustomDatePicker
@@ -2958,7 +2963,7 @@ function ResumeForm() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+                <label className="block text-sm font-medium text-ink  mb-2">
                   Expiry Date
                 </label>
                 <CustomDatePicker
@@ -2968,26 +2973,26 @@ function ResumeForm() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+                <label className="block text-sm font-medium text-ink  mb-2">
                   Credential ID
                 </label>
                 <input
                   type="text"
                   value={cert.credentialId}
                   onChange={(e) => handleInputChange('certifications', 'credentialId', e.target.value, index)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
+                  className="w-full px-4 py-3 border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface "
                   placeholder="ABC123XYZ"
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
+                <label className="block text-sm font-medium text-ink  mb-2">
                   Verification URL
                 </label>
                 <input
                   type="url"
                   value={cert.url}
                   onChange={(e) => handleInputChange('certifications', 'url', e.target.value, index)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
+                  className="w-full px-4 py-3 border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface "
                   placeholder="https://verify.example.com"
                 />
               </div>
@@ -2999,30 +3004,30 @@ function ResumeForm() {
       {/* Languages */}
       <div className="space-y-6">
         <div className="flex justify-between items-center">
-          <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-900">Languages</h3>
+          <h3 className="text-xl font-semibold text-ink ">Languages</h3>
           <button
             onClick={() => addArrayItem('languages', {
               name: '',
               proficiency: 'conversational'
             })}
-            className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
+            className="border border-line-strong bg-surface text-ink text-sm font-medium shadow-card px-4 py-2 rounded-lg hover:bg-raised transition-colors flex items-center gap-2"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            Add Language
+            Add language
           </button>
         </div>
 
         {formData.languages.map((lang, index) => (
-          <div key={index} className="border border-gray-200 dark:border-gray-200/50 rounded-xl p-4 bg-white dark:bg-orange-50/50">
+          <div key={index} className="border border-line  rounded-card p-4 bg-canvas">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <input
                 type="text"
                 required
                 value={lang.name}
                 onChange={(e) => handleInputChange('languages', 'name', e.target.value, index)}
-                className="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
+                className="flex-1 min-w-0 px-3 py-2 border border-line-strong rounded-lg focus:outline-none focus:ring-2 focus:ring-accent/25 focus:border-accent placeholder:text-ink-3 text-ink  bg-surface "
                 placeholder="Language name"
               />
               <div className="flex gap-2 sm:ml-auto">
@@ -3030,7 +3035,7 @@ function ResumeForm() {
                   <button
                     onClick={() => moveArrayItem('languages', index, 'up')}
                     disabled={index === 0}
-                    className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                    className={`p-1 rounded-md transition-colors ${index === 0 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                     title="Move Up"
                   >
                     <ChevronUpIcon className="w-4 h-4" />
@@ -3038,7 +3043,7 @@ function ResumeForm() {
                   <button
                     onClick={() => moveArrayItem('languages', index, 'down')}
                     disabled={index === formData.languages.length - 1}
-                    className={`p-1 rounded-md transition-colors ${index === formData.languages.length - 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100 hover:text-blue-600'}`}
+                    className={`p-1 rounded-md transition-colors ${index === formData.languages.length - 1 ? 'text-ink-3/50 cursor-not-allowed' : 'text-ink-2 hover:bg-raised hover:text-accent'}`}
                     title="Move Down"
                   >
                     <ChevronDownIcon className="w-4 h-4" />
@@ -3058,7 +3063,7 @@ function ResumeForm() {
                 />
                 <button
                   onClick={() => removeArrayItem('languages', index)}
-                  className="text-red-600 hover:text-red-700 p-2 flex-shrink-0"
+                  className="text-danger hover:text-danger p-2 flex-shrink-0"
                 >
                   <TrashIcon className="w-4 h-4" />
                 </button>
@@ -3070,19 +3075,7 @@ function ResumeForm() {
     </div>
   );
 
-  const getStepTitle = () => {
-    const titles = [
-      'Basic Information',
-      'Personal Details',
-      'Work Experience',
-      'Education',
-      'Skills',
-      'Projects',
-      'Achievements',
-      'Certifications & Languages'
-    ];
-    return titles[currentStep - 1];
-  };
+  const getStepTitle = () => STEP_TITLES[currentStep - 1];
 
   const validateCurrentStep = useCallback(() => {
     const allErrors = validateForm().errors;
@@ -3112,279 +3105,199 @@ function ResumeForm() {
   if (loading && isEditMode) {
     return (
       <AuthLoader
-        title="Loading Resume Data..."
-        subtitle="Please wait while we load your resume for editing."
+        title="Loading your resume"
+        subtitle="Getting your resume ready to edit."
       />
     );
   }
 
+  const isLastStep = currentStep === totalSteps;
+
   return (
-    <div className="min-h-screen pt-16 relative">
-      {/* Global Loader Overlay */}
-      {uploadingResume && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-gray-200">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-200">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-green-100 rounded-lg">
-                  <svg className="h-5 w-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                  </svg>
-                </div>
-                <div>
-                  <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                    Processing Resume
-                    <svg className="w-4 h-4 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                  </h2>
-                  <p className="text-xs text-gray-600">AI-powered resume analysis in progress</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Modal Content */}
-            <div className="flex-1 overflow-y-auto p-4">
-              <div className="flex items-center justify-center h-[400px] max-h-[400px]">
-                <AILoader
-                  title="Reading your resume"
-                  subtitle="We are pulling your details into the form. This usually takes 10 to 30 seconds."
-                />
-              </div>
-            </div>
-          </div>
+    <div className="min-h-screen bg-canvas pb-28 pt-16">
+      {/* Import in progress: blocks the form while the file is read */}
+      <Modal
+        open={uploadingResume}
+        onClose={() => {}}
+        dismissible={false}
+        size="lg"
+        title="Reading your resume"
+        description="We are pulling your details into the form."
+      >
+        <div className="flex h-[340px] items-center justify-center">
+          <AILoader
+            title="Reading your resume"
+            subtitle="This usually takes 10 to 30 seconds."
+          />
         </div>
-      )}
+      </Modal>
 
-      <div className="max-w-4xl mx-auto py-4 px-2 sm:py-6 sm:px-4 lg:py-8 lg:px-6">
-        {/* Header */}
-        <div className="text-center mb-6 sm:mb-8">
-          <div className="flex justify-between items-start mb-4">
-            <button
-              onClick={() => navigate('/dashboard')}
-              className="text-gray-700 dark:text-gray-200 transition-colors duration-200 flex items-center gap-1 text-xs sm:text-sm hover:text-blue-600 dark:hover:text-blue-400"
-              title="Back to resume list"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-              </svg>
-              <span className="hidden sm:inline">Back</span>
-            </button>
-            <div className="text-center flex-1">
-              <h1 className="text-2xl sm:text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-3 sm:mb-4">
-                {isEditMode ? 'Edit Your Resume' : 'Create Your Resume'}
-              </h1>
-              <p className="text-gray-600 dark:text-gray-200 text-sm sm:text-lg px-2 sm:px-0">
-                {isEditMode ? 'Update your resume details' : 'Tell us about yourself and we\'ll help you create a professional resume'}
-              </p>
-              <div className="mt-2 flex items-center justify-center gap-2">
-                {isEditMode && (
-                  <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                    </svg>
-                    Editing Mode
-                  </div>
-                )}
-                {lastSaved && (
-                  <div className="inline-flex items-center gap-2 bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                    Saved {lastSaved.toLocaleTimeString()}
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={saveDraft}
-                className="text-gray-700 dark:text-gray-200 transition-colors duration-200 flex items-center gap-1 text-xs sm:text-sm hover:text-blue-600"
-                title="Save draft now"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
-                </svg>
-                <span className="hidden sm:inline">Save Draft</span>
-              </button>
-              <button
-                onClick={clearFormData}
-                className="text-gray-700 dark:text-gray-200 transition-colors duration-200 flex items-center gap-1 text-xs sm:text-sm hover:text-red-600"
-                title="Clear all form data"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-                <span className="hidden sm:inline">Clear</span>
-              </button>
-            </div>
+      <div className="mx-auto max-w-4xl px-4 py-5 sm:px-6 lg:py-8">
+        {/* Top bar: back, save state, draft and clear */}
+        <div className="flex items-center justify-between gap-3">
+          <Button variant="ghost" size="sm" icon={ArrowLeftIcon} onClick={() => navigate('/dashboard')} className="-ml-2">
+            Resumes
+          </Button>
+          <div className="flex items-center gap-1">
+            {lastSaved && (
+              <span className="mr-1 hidden items-center gap-1.5 font-mono text-xs text-ink-3 sm:inline-flex" aria-live="polite">
+                <CheckIcon className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                Saved {lastSaved.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+            <Button variant="ghost" size="sm" icon={BookmarkIcon} onClick={saveDraft} title="Save a draft now">
+              <span className="hidden sm:inline">Save draft</span>
+              <span className="sr-only sm:hidden">Save draft</span>
+            </Button>
+            <Button variant="ghost" size="sm" icon={TrashIcon} onClick={clearFormData} className="hover:text-danger" title="Clear the form">
+              <span className="hidden sm:inline">Clear</span>
+              <span className="sr-only sm:hidden">Clear</span>
+            </Button>
           </div>
         </div>
 
-        {/* Progress Bar */}
-        <div className="mb-6 sm:mb-8">
-          <div className="flex items-center justify-between mb-2 px-1">
-            <span className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200">Step {currentStep} of {totalSteps}</span>
-            <span className="text-xs sm:text-sm font-medium text-gray-700 dark:text-gray-200">{Math.round((currentStep / totalSteps) * 100)}% Complete</span>
-          </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
-            <div
-              className="bg-gradient-to-r from-blue-600 to-purple-600 h-2 rounded-full transition-all duration-300"
-              style={{ width: `${(currentStep / totalSteps) * 100}%` }}
-            ></div>
-          </div>
+        {/* Title */}
+        <div className="mt-6">
+          <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-3">
+            {isEditMode ? 'Editing resume' : 'New resume'} · Step {currentStep} of {totalSteps}
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-[2.4rem] sm:leading-[1.1]">
+            {getStepTitle()}
+          </h1>
         </div>
 
-        {/* Form Content */}
-        <div className="backdrop-blur-md bg-white/80 dark:bg-orange-50/95 rounded-2xl shadow-xl border border-white/20 dark:border-orange-200/30 p-2 sm:p-8 mb-12 sm:mb-16">
-          <div className="mb-4 sm:mb-6">
-            <h2 className="text-lg sm:text-2xl font-semibold text-gray-900 mb-2">{getStepTitle()}</h2>
-            <div className="w-12 sm:w-16 h-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full"></div>
-          </div>
+        {/* Step rail: earlier steps can be revisited; in edit mode, any step */}
+        <ol className="mt-6 grid grid-cols-8 gap-1.5" aria-label="Steps">
+          {STEP_LABELS.map((label, i) => {
+            const step = i + 1;
+            const current = step === currentStep;
+            const done = step < currentStep;
+            const canGo = !current && (done || isEditMode);
+            return (
+              <li key={label}>
+                <button
+                  type="button"
+                  onClick={canGo ? () => goToStep(step) : undefined}
+                  disabled={!canGo}
+                  aria-current={current ? 'step' : undefined}
+                  aria-label={`Step ${step}: ${STEP_TITLES[i]}${done ? ' (done)' : ''}`}
+                  className="group block w-full text-left disabled:cursor-default"
+                >
+                  <span
+                    className={`block h-1.5 rounded-full transition-colors duration-150 ease-out ${
+                      current ? 'bg-highlight' : done ? 'bg-ink group-hover:bg-ink-2' : 'bg-line-strong'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    className={`mt-2 hidden truncate text-xs lg:block ${
+                      current ? 'font-medium text-ink' : canGo ? 'text-ink-2 group-hover:text-ink' : 'text-ink-3'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {label}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
 
-          {/* Required Fields Notice */}
+        {/* Form */}
+        <div className="mt-6 rounded-panel border border-line bg-surface p-4 shadow-card sm:p-8">
           {currentStep === 1 && (
-            <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-              <div className="flex items-start gap-3">
-                <svg className="w-5 h-5 text-blue-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <div>
-                  <h3 className="text-sm font-medium text-blue-900 mb-1">Required Fields</h3>
-                  <p className="text-sm text-blue-700">
-                    Fields marked with <span className="text-red-500 font-semibold">*</span> are required to complete your resume.
-                    You can save drafts at any time, but these fields must be filled before final submission.
-                  </p>
-                </div>
-              </div>
-            </div>
+            <p className="mb-6 flex items-start gap-2 rounded-control bg-raised px-3 py-2.5 text-sm text-ink-2">
+              <InformationCircleIcon className="mt-0.5 h-4 w-4 flex-shrink-0 text-ink-3" aria-hidden="true" />
+              <span>
+                Fields marked <span className="font-semibold text-danger">*</span> are required before you save.
+                You can save a draft at any time.
+              </span>
+            </p>
           )}
 
           {renderErrorSummary()}
 
           {renderStepContent()}
-
-          
-          {/* Step Indicators */}
-          <div className="flex justify-center">
-            <div className="flex space-x-1 sm:space-x-2">
-              {Array.from({ length: totalSteps }, (_, i) => (
-                <div
-                  key={i}
-                  className={`w-2 h-2 sm:w-3 sm:h-3 rounded-full transition-colors ${i + 1 === currentStep
-                    ? 'bg-blue-600'
-                    : i + 1 < currentStep
-                      ? 'bg-green-500'
-                      : 'bg-gray-300'
-                    }`}
-                />
-              ))}
-            </div>
-          </div>
         </div>
-
-        {/* Navigation */}
-        <div className="fixed bottom-0 right-0 left-0 bg-white dark:bg-gray-400">
-          {/* Navigation Buttons */}
-          <div className="flex justify-between items-center gap-2 sm:gap-3 p-2 sm:p-4">
-            <button
-              onClick={prevStep}
-              disabled={currentStep === 1}
-              className="px-2 py-2 sm:px-6 sm:py-3 text-gray-600 dark:text-gray-200 hover:text-gray-800 dark:hover:text-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-1 sm:gap-2 text-sm sm:text-base min-w-0 flex-shrink-0"
-            >
-              <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-              <span className="hidden sm:inline">Previous</span>
-            </button>
-            {isEditMode && (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={loading || uploadingResume}
-                className="px-2 py-2 sm:px-6 sm:py-3 text-white rounded-lg bg-gradient-to-br from-green-400 to-green-600 rounded-md hover:from-green-500 hover:to-green-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-1 sm:gap-2 font-semibold text-sm sm:text-base min-w-0 flex-shrink-0"
-              >
-                <BookmarkIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                <span className="hidden sm:inline">Save Now</span>
-              </button>
-            )}
-
-            <button
-              onClick={nextStep}
-              disabled={!isStepValid() || loading || uploadingResume}
-              className={`px-2 py-2 sm:px-6 sm:py-3 text-white rounded-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 flex items-center justify-center gap-1 sm:gap-2 font-semibold text-sm sm:text-base min-w-0 flex-shrink-0 ${!isStepValid() && Object.keys(validationErrors).length > 0
-                ? 'bg-red-500 hover:bg-red-600'
-                : 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700'
-                }`}
-            >
-              {currentStep === totalSteps ? (
-                loading ? (
-                  <>
-                    <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    <span className="hidden sm:inline">Saving...</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="hidden sm:inline">{isEditMode ? 'Update Resume' : 'Save & Continue'}</span>
-                    <span className="sm:hidden">{isEditMode ? 'Update' : 'Save'}</span>
-                    <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                    </svg>
-                  </>
-                )
-              ) : (
-                <>
-                  <span className="hidden sm:inline">Next</span>
-                  <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                </>
-              )}
-            </button>
-          </div>
-          </div>
       </div>
 
-      {/* Clear Form Confirmation Modal */}
-      {showClearModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-orange-50/90 rounded-xl shadow-2xl max-w-md w-full p-6">
-            <div className="flex items-center gap-3 mb-4">
-              <div className="flex-shrink-0">
-                <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                  <svg className="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
-                  </svg>
-                </div>
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900">Clear Form Data</h3>
-                <p className="text-sm text-red-600 dark:text-red-500">This action cannot be undone</p>
-              </div>
-            </div>
-
-            <p className="text-gray-700 mb-6">
-              Are you sure you want to clear all form data? This will permanently delete all the information you've entered and reset the form to step 1.
-            </p>
-
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowClearModal(false)}
-                className="flex-1 px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors duration-200 font-medium"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmClearFormData}
-                className="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors duration-200 font-medium"
-              >
-                Clear Data
-              </button>
-            </div>
+      {/* Navigation */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <Button variant="ghost" icon={ChevronLeftIcon} onClick={prevStep} disabled={currentStep === 1}>
+            <span className="hidden sm:inline">Previous</span>
+            <span className="sr-only sm:hidden">Previous step</span>
+          </Button>
+          <div className="flex items-center gap-2">
+            {isEditMode && (
+              <Button icon={BookmarkIcon} onClick={handleSubmit} disabled={loading || uploadingResume}>
+                Save now
+              </Button>
+            )}
+            <Button
+              variant="brand"
+              onClick={nextStep}
+              disabled={!isStepValid() || loading || uploadingResume}
+              loading={isLastStep && loading}
+              iconRight={isLastStep ? CheckIcon : ChevronRightIcon}
+            >
+              {isLastStep
+                ? (loading ? 'Saving' : isEditMode ? 'Update resume' : 'Save resume')
+                : 'Next'}
+            </Button>
           </div>
         </div>
-      )}
+      </div>
+
+      <Modal
+        open={showClearModal}
+        onClose={() => setShowClearModal(false)}
+        title="Clear the form?"
+        size="sm"
+        footer={(
+          <>
+            <Button onClick={() => setShowClearModal(false)}>Cancel</Button>
+            <Button variant="danger" icon={TrashIcon} onClick={confirmClearFormData}>Clear form</Button>
+          </>
+        )}
+      >
+        <p className="text-ink-2">
+          Everything you have entered is removed and you go back to step 1. This cannot be undone.
+        </p>
+      </Modal>
+
+      {/* Leaving with unsaved changes */}
+      <Modal
+        open={blocker.state === 'blocked'}
+        onClose={() => { if (!leaving) blocker.reset(); }}
+        dismissible={!leaving}
+        title="Leave without saving?"
+        size="md"
+        footer={(
+          <>
+            <Button onClick={() => blocker.reset()} disabled={leaving}>Stay</Button>
+            <Button variant="ghost" onClick={() => blocker.proceed()} disabled={leaving}>Leave without saving</Button>
+            <Button
+              variant="brand"
+              icon={BookmarkIcon}
+              loading={leaving}
+              onClick={async () => {
+                setLeaving(true);
+                try {
+                  await saveDraft();
+                } finally {
+                  setLeaving(false);
+                  blocker.proceed();
+                }
+              }}
+            >
+              Save draft and leave
+            </Button>
+          </>
+        )}
+      >
+        <p className="text-ink-2">You have changes that are not saved yet.</p>
+      </Modal>
     </div>
   );
 }
