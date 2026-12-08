@@ -7,13 +7,13 @@ import { BrandMark } from './PublicHeader';
 
 // Real links so crawlers can follow them. Product pages are static HTML
 // (marketing/build-static.js), so they use plain <a> for a full page load.
-const link = 'text-ink-2 hover:text-ink transition-colors duration-150 ease-out';
+const link = 'text-night-ink-2 hover:text-night-ink transition-colors duration-150 ease-out';
 
 function Column({ id, title, children }) {
   return (
     <nav aria-labelledby={id}>
-      <h2 id={id} className="text-sm font-medium text-ink">{title}</h2>
-      <ul className="mt-3 space-y-2 text-sm">{children}</ul>
+      <h2 id={id} className="font-mono text-[11px] uppercase tracking-[0.12em] text-night-ink-2">{title}</h2>
+      <ul className="mt-4 space-y-2.5 text-sm">{children}</ul>
     </nav>
   );
 }
@@ -24,12 +24,12 @@ export default function PublicFooter() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="border-t border-line bg-canvas">
-      <div className="mx-auto max-w-page px-4 py-12 sm:px-6">
+    <footer className="border-t border-night-line bg-night text-night-ink">
+      <div className="mx-auto max-w-page px-4 py-14 sm:px-6 lg:py-16">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-5">
           <div className="col-span-2">
-            <BrandMark />
-            <p className="mt-3 max-w-xs text-sm text-ink-2">
+            <BrandMark onNight />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-night-ink-2">
               Free resume templates and PDF downloads, with pay-per-use AI tools and no subscription.
             </p>
             <a href={`mailto:${SUPPORT_EMAIL}`} className={`mt-3 inline-block text-sm ${link}`}>{SUPPORT_EMAIL}</a>
@@ -63,7 +63,10 @@ export default function PublicFooter() {
             <li><Link to={PUBLIC_ROUTES.SHIPPING} className={link}>Shipping and delivery</Link></li>
           </Column>
         </div>
-        <p className="mt-10 border-t border-line pt-6 text-sm text-ink-3">&copy; {year} Presmistique. All rights reserved.</p>
+        <div className="mt-12 flex flex-col gap-2 border-t border-night-line pt-6 text-sm text-night-ink-2 sm:flex-row sm:items-center sm:justify-between">
+          <p>&copy; {year} Presmistique. All rights reserved.</p>
+          <p className="font-mono text-xs">Made in India</p>
+        </div>
       </div>
     </footer>
   );

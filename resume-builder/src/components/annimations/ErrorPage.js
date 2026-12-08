@@ -46,7 +46,7 @@ const ErrorPage = ({
       <PublicHeader />
       <main id="main" className="flex flex-1 items-center justify-center px-4 py-16 sm:px-6">
         <div className="w-full max-w-xl text-center">
-          <h1 className="font-display text-4xl font-normal tracking-tight text-ink sm:text-5xl">
+          <h1 className="font-display text-4xl font-semibold tracking-[-0.025em] text-ink sm:text-5xl">
             {from === 'dashboard' ? "We couldn't load your resumes" : title}
           </h1>
           <p className="mt-4 text-lg leading-relaxed text-ink-2">

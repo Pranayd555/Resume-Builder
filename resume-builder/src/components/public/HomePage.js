@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import {
-  ArrowRightIcon,
-  DocumentTextIcon,
-  PencilSquareIcon,
-  ChartBarIcon,
-  ArrowUpTrayIcon,
-  ShieldCheckIcon,
-  BugAntIcon
-} from '@heroicons/react/24/outline';
-import { CheckIcon } from '@heroicons/react/20/solid';
+import { ArrowRightIcon, CheckIcon, XMarkIcon } from '@heroicons/react/20/solid';
 import { useAuth } from '../../contexts/AuthContext';
 import { useRouteScrollToTop } from '../../hooks/useAutoScroll';
 import { USER_ROUTES, ADMIN_ROUTES, PUBLIC_ROUTES } from '../../constants/routes';
@@ -17,46 +7,56 @@ import { publicAPI } from '../../services/api';
 import { Button } from '../ui';
 import PublicHeader from './PublicHeader';
 import PublicFooter from './PublicFooter';
-import HeroResume from './HeroResume';
-import TemplateGrid from './TemplateGrid';
+import lazyWithRetry from '../../utils/lazyWithRetry';
+import HeroDemo from './home/HeroDemo';
+import NightBackdrop from './home/NightBackdrop';
+import Deferred from './home/Deferred';
+
+// Below the fold: each part is its own chunk, mounted when it nears the
+// viewport (see Deferred) and fetched early when the browser is idle.
+const loaders = [
+  () => import('./home/ProcessPath'),
+  () => import('./home/AIDesk'),
+  () => import('./TemplateGrid'),
+  () => import('./home/PricingPreview')
+];
+const [ProcessPath, AIDesk, TemplateGrid, PricingPreview] = loaders.map((load) => lazyWithRetry(load));
 
 // The numbers band only appears once there are enough real resumes to be worth showing.
 const MIN_RESUMES_FOR_STATS = 1000;
 const formatCount = (n) => (n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}K+` : n.toLocaleString('en-IN'));
 
-const STEPS = [
-  { title: 'Add your details', body: 'Fill in a guided form, or upload your old resume and let AI copy the details across.' },
-  { title: 'Pick a template', body: 'Templates use real text, standard fonts and plain headings that applicant tracking systems can read.' },
-  { title: 'Download the PDF', body: 'Free, with no watermark. Come back and edit it any time.' }
+const TYPICAL = [
+  'Two columns and tables that get scrambled when software reads them',
+  'Skills shown as icons, stars or progress bars',
+  'Missing the exact words the job post uses',
+  'Decorative fonts, or text placed inside images'
 ];
 
-const FREE = [
-  'Every template',
-  'Up to 3 resumes',
-  'PDF downloads with no watermark',
-  'No subscription, nothing auto-renews'
+const OURS = [
+  'One clean column with standard section headings',
+  'Real, selectable text in standard fonts',
+  'Keywords checked against the job you are applying for',
+  'AI help with wording, only when you ask for it'
 ];
 
-const PAID = [
-  '5 free AI tokens when you sign up',
-  'Packs from ₹49; tokens never expire',
-  '1 token = 1 AI action; failed actions are refunded',
-  'Or use your own Gemini API key and pay Google directly'
+const TRUST = [
+  { label: 'AES-256', title: 'Your API key, encrypted', body: 'If you use your own Gemini key, it is encrypted before it is stored.' },
+  { label: 'Razorpay', title: 'Secure checkout', body: 'Payments run through Razorpay. Card and UPI details never reach our servers.' },
+  { label: 'No subscription', title: 'Pay once, nothing renews', body: 'Every token pack is a one-time payment. No auto-debit, ever.' },
+  { label: 'Privacy', title: 'Your data is not for sale', body: 'We do not sell your personal information to anyone.' }
 ];
 
-const FEATURES = [
-  { icon: DocumentTextIcon, title: 'A form that knows resumes', body: 'Sections for education, experience, projects, certifications and skills, in the order recruiters expect.' },
-  { icon: PencilSquareIcon, title: 'AI rewriting, when you ask', body: 'Turn rough notes into clear bullet points, or make a summary sound professional.' },
-  { icon: ChartBarIcon, title: 'ATS check against a job post', body: 'Paste a job description and see a score, missing keywords and what to fix.' },
-  { icon: ArrowUpTrayIcon, title: 'Import an existing resume', body: 'Upload a PDF or Word file and your details are filled into the form.' },
-  { icon: ShieldCheckIcon, title: 'Your data stays yours', body: 'Sent over HTTPS, never sold, and deleted when you delete your account.' }
-];
+function Eyebrow({ children, night = false }) {
+  return <p className={`font-mono text-[11px] uppercase tracking-[0.14em] ${night ? 'text-night-ink-2' : 'text-ink-3'}`}>{children}</p>;
+}
 
-function SectionHeading({ title, body, id }) {
+function SectionHeading({ id, eyebrow, title, body, night = false, className = '' }) {
   return (
-    <div className="max-w-2xl">
-      <h2 id={id} className="font-display text-3xl font-normal tracking-tight text-ink sm:text-4xl">{title}</h2>
-      {body && <p className="mt-3 text-base text-ink-2 sm:text-lg">{body}</p>}
+    <div className={`max-w-2xl ${className}`}>
+      {eyebrow && <Eyebrow night={night}>{eyebrow}</Eyebrow>}
+      <h2 id={id} className={`mt-3 text-3xl font-semibold tracking-[-0.03em] sm:text-[2.6rem] sm:leading-[1.1] ${night ? 'text-night-ink' : 'text-ink'}`}>{title}</h2>
+      {body && <p className={`mt-4 text-base leading-relaxed sm:text-lg ${night ? 'text-night-ink-2' : 'text-ink-2'}`}>{body}</p>}
     </div>
   );
 }
@@ -66,188 +66,214 @@ const HomePage = () => {
   useRouteScrollToTop();
   const dashboard = user?.role === 'admin' ? ADMIN_ROUTES.DASHBOARD : USER_ROUTES.DASHBOARD;
   const startTo = isAuthenticated ? dashboard : PUBLIC_ROUTES.REGISTER;
+  const startLabel = isAuthenticated ? 'Go to my resumes' : 'Build my resume free';
 
   // Stats stay null until the API answers: no made-up numbers on the page.
   const [stats, setStats] = useState(null);
-  const [templateCount, setTemplateCount] = useState(null);
+  const [templateCount, setTemplateCount] = useState(null); // null = loading, 0 = unknown
   const onCount = useCallback((n) => setTemplateCount(n), []);
 
   useEffect(() => {
     publicAPI.getHomeStats()
       .then((data) => {
         const s = data?.success && data.data.stats;
-        if (s && s.totalResumes >= MIN_RESUMES_FOR_STATS) setStats(s);
+        setTemplateCount((n) => n || s?.totalTemplates || 0);
+        if (!s) return;
+        if (s.totalResumes >= MIN_RESUMES_FOR_STATS) setStats(s);
       })
-      .catch(() => {});
+      .catch(() => setTemplateCount((n) => n || 0));
   }, []);
 
-  const numbers = stats ? [
-    { value: formatCount(stats.totalResumes), label: 'resumes created' },
-    stats.averageAtsScore != null && { value: `${stats.averageAtsScore}/100`, label: 'average ATS score' },
-    stats.resumesCreatedToday > 0 && { value: formatCount(stats.resumesCreatedToday), label: 'created today' }
-  ].filter(Boolean) : [];
+  // Fetch the below-the-fold chunks once the page has settled.
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1200));
+    const cancel = window.cancelIdleCallback || clearTimeout;
+    const id = idle(() => loaders.forEach((load) => load().catch(() => {})), { timeout: 4000 });
+    return () => cancel(id);
+  }, []);
+
+  const facts = [
+    { value: '₹0', label: 'to build and download' },
+    // Always four slots so the strip never reflows; a skeleton holds the count while it loads.
+    { value: templateCount === null ? null : (templateCount ? String(templateCount) : 'Free'), label: 'ATS-friendly templates' },
+    stats ? { value: formatCount(stats.totalResumes), label: 'resumes created' } : { value: '1 token', label: 'per AI action' },
+    { value: 'Never', label: 'do tokens expire' }
+  ];
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <PublicHeader />
 
       <main id="main">
-        {/* Hero */}
-        <section className="overflow-hidden">
-          <div className="mx-auto grid max-w-page items-center gap-14 px-4 pb-20 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pb-28 lg:pt-20">
+        {/* Hero: the night stage with a live ATS match */}
+        <section className="relative overflow-hidden bg-night text-night-ink">
+          <NightBackdrop />
+          <div className="relative mx-auto grid max-w-page items-center gap-12 px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[1fr_1.12fr] lg:gap-8 lg:pb-24 lg:pt-24">
             <div>
               {/* One H1 carrying both the search phrase and the headline. */}
               <h1>
-                <span className="block font-sans text-sm font-medium text-accent">Free AI resume builder for freshers and job seekers</span>
-                <span className="mt-4 block font-display text-[2.6rem] font-normal leading-[1.05] tracking-tight text-ink sm:text-6xl">
-                  A clean, ATS-friendly resume. Free to build and download.
+                <span className="inline-flex items-center gap-2 rounded-full border border-night-line bg-night-2/70 px-3 py-1 font-sans text-xs font-medium text-night-ink-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-highlight" aria-hidden="true" />
+                  Free AI resume builder for freshers and job seekers
+                </span>
+                <span className="mt-6 block text-[2.7rem] font-semibold leading-[1.02] tracking-[-0.04em] text-night-ink sm:text-[4.1rem]">
+                  A resume engineered to get you <span className="hl hl-on hl-solid text-night">shortlisted</span>.
                 </span>
               </h1>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-2">
-                Fill in a guided form, pick a template and download a PDF with no watermark.
-                Use AI only when you want it to sharpen your wording or check your resume against a job post.
+              <p className="mt-6 max-w-xl text-lg leading-relaxed text-night-ink-2">
+                Write it in a guided form, pick an ATS-friendly template and download a clean PDF, free.
+                When you want help, AI sharpens your wording and checks your resume against the job post.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Button to={startTo} variant="primary" size="lg" iconRight={ArrowRightIcon}>
-                  {isAuthenticated ? 'Go to my resumes' : 'Build my resume'}
-                </Button>
-                <Button href="/templates" size="lg">See templates</Button>
+                <Button to={startTo} variant="highlight" size="lg" iconRight={ArrowRightIcon}>{startLabel}</Button>
+                <Button href="/templates" variant="outline-night" size="lg">See templates</Button>
               </div>
-              <p className="mt-4 text-sm text-ink-3">No card needed. 5 free AI tokens when you sign up.</p>
+              <p className="mt-5 font-mono text-xs text-night-ink-2">No card needed · No watermark · 5 free AI tokens</p>
             </div>
-            <div className="px-3 pb-6 sm:px-10 lg:px-0">
-              <HeroResume />
+            <HeroDemo />
+          </div>
+        </section>
+
+        {/* Product facts */}
+        <section aria-label="At a glance" className="border-b border-line">
+          <div className="mx-auto max-w-page sm:px-6">
+            <dl className="grid grid-cols-2 gap-px bg-line lg:grid-cols-4">
+              {facts.map((f) => (
+                <div key={f.label} className="bg-canvas px-5 py-7 sm:px-8 sm:py-9">
+                  <dt className="sr-only">{f.label}</dt>
+                  <dd>
+                    <span className="block text-3xl font-semibold tracking-tight text-ink tabular-nums sm:text-4xl">
+                      {f.value ?? <span className="inline-block h-[1em] w-[1.6em] animate-pulse rounded bg-raised align-[-0.12em]" />}
+                    </span>
+                    <span className="mt-1 block text-sm text-ink-2">{f.label}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        {/* Why the format matters */}
+        <section aria-labelledby="why" className="cv-auto mx-auto max-w-page px-4 py-20 sm:px-6 lg:py-28">
+          <SectionHeading
+            id="why"
+            eyebrow="Why it matters"
+            title="Software reads your resume before a recruiter does."
+            body="Many companies, especially larger ones, run applications through an applicant tracking system first. If it cannot read your resume, a person may never see it."
+          />
+          <div className="mt-12 grid gap-5 md:grid-cols-2">
+            <div className="flex flex-col rounded-panel border border-line bg-surface p-6 shadow-card sm:p-8">
+              <Eyebrow>A typical resume</Eyebrow>
+              <h3 className="mt-2 text-xl font-semibold tracking-tight text-ink">Looks nice. Reads badly.</h3>
+              <ul className="mt-6 space-y-3 border-t border-line pt-6">
+                {TYPICAL.map((t) => (
+                  <li key={t} className="flex gap-3 text-ink-2"><XMarkIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />{t}</li>
+                ))}
+              </ul>
+              <p className="mt-auto pt-8"><span className="block rounded-card bg-raised px-4 py-3 text-sm font-medium text-ink-2">The result: parts of it can be lost before anyone reads it.</span></p>
+            </div>
+            <div className="flex flex-col rounded-panel border border-night bg-night p-6 text-night-ink sm:p-8">
+              <Eyebrow night>Built with Presmistique</Eyebrow>
+              <h3 className="mt-2 text-xl font-semibold tracking-tight">Clear for software. Easy for people.</h3>
+              <ul className="mt-6 space-y-3 border-t border-night-line pt-6">
+                {OURS.map((t) => (
+                  <li key={t} className="flex gap-3 text-night-ink-2"><CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-highlight" aria-hidden="true" /><span className="text-night-ink">{t}</span></li>
+                ))}
+              </ul>
+              <p className="mt-auto pt-8"><span className="block rounded-card bg-highlight px-4 py-3 text-sm font-semibold text-night">The result: every section is read the way you wrote it.</span></p>
             </div>
           </div>
         </section>
 
         {/* How it works */}
-        <section aria-labelledby="how" className="border-t border-line bg-surface">
-          <div className="mx-auto max-w-page px-4 py-20 sm:px-6">
-            <SectionHeading id="how" title="How it works" body="Three steps from a blank page to a PDF you can send." />
-            <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-              {STEPS.map((step, i) => (
-                <li key={step.title} className="border-t border-line-strong pt-5">
-                  <span className="font-display text-2xl text-ink-3 tabular-nums">{i + 1}</span>
-                  <h3 className="mt-2 text-lg font-semibold text-ink">{step.title}</h3>
-                  <p className="mt-2 text-ink-2">{step.body}</p>
-                </li>
-              ))}
-            </ol>
+        <section aria-labelledby="how" className="border-t border-line bg-surface/60">
+          <div className="mx-auto max-w-page px-4 py-20 sm:px-6 lg:py-28">
+            <SectionHeading id="how" eyebrow="How it works" title="From a blank page to a PDF you can send." className="lg:mx-auto lg:text-center" />
+            <div className="mt-14">
+              <Deferred minHeight={1500}><ProcessPath /></Deferred>
+            </div>
+          </div>
+        </section>
+
+        {/* AI, one token at a time */}
+        <section aria-labelledby="ai" className="bg-canvas">
+          <div className="overflow-hidden bg-night text-night-ink dark:border-y dark:border-night-line lg:mx-4 lg:rounded-[28px] xl:mx-6 lg:dark:border">
+            <div className="mx-auto max-w-page px-4 py-20 sm:px-6 lg:py-24">
+              <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+                <SectionHeading
+                  night
+                  id="ai"
+                  eyebrow="AI tools"
+                  title="An editor on call. One token per job."
+                  body="Use AI only where it helps. Each action costs one token, and if an action fails, the token comes back to you."
+                />
+                <Button href="/pricing" variant="outline-night" iconRight={ArrowRightIcon} className="self-start lg:self-auto">See token prices</Button>
+              </div>
+              <div className="mt-12">
+                <Deferred minHeight={420}><AIDesk /></Deferred>
+              </div>
+            </div>
           </div>
         </section>
 
         {/* Templates */}
-        <section aria-labelledby="templates" className="border-t border-line">
-          <div className="mx-auto max-w-page px-4 py-20 sm:px-6">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-              <SectionHeading id="templates" title="Templates built to be read" body="Clean layouts with standard fonts and clear headings, so both software and people can scan them." />
-              <Button href="/templates" variant="link" iconRight={ArrowRightIcon} className="shrink-0">
-                {templateCount ? `Browse all ${templateCount} templates` : 'Browse all templates'}
-              </Button>
-            </div>
-            <div className="mt-10">
-              <TemplateGrid onCount={onCount} />
+        <section aria-labelledby="templates" className="mx-auto max-w-page px-4 py-20 sm:px-6 lg:py-28">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <SectionHeading id="templates" eyebrow="Templates" title="Designed to be read, by software and people." body="Clean layouts with standard fonts and clear headings. Switch templates any time without retyping anything." />
+            <Button href="/templates" variant="link" iconRight={ArrowRightIcon} className="shrink-0">
+              {templateCount ? `Browse all ${templateCount} templates` : 'Browse all templates'}
+            </Button>
+          </div>
+          <div className="mt-12">
+            <Deferred minHeight={900}><TemplateGrid onCount={onCount} /></Deferred>
+          </div>
+        </section>
+
+        {/* Pricing */}
+        <section aria-labelledby="pricing" className="border-t border-line bg-surface/60">
+          <div className="mx-auto max-w-page px-4 py-20 sm:px-6 lg:py-28">
+            <SectionHeading id="pricing" eyebrow="Pricing" title="Free to build. Pay only for AI." body="Building and downloading your resume never costs anything. When you want AI help, buy tokens once and use them whenever you like." />
+            <div className="mt-12">
+              <Deferred minHeight={520}><PricingPreview /></Deferred>
             </div>
           </div>
         </section>
 
-        {/* Real numbers, once there are enough of them */}
-        {numbers.length > 0 && (
-          <section aria-label="Usage" className="border-t border-line bg-surface">
-            <dl className="mx-auto grid max-w-page grid-cols-1 gap-8 px-4 py-14 sm:grid-cols-3 sm:px-6">
-              {numbers.map((n) => (
-                <div key={n.label}>
-                  <dt className="text-sm text-ink-2">{n.label}</dt>
-                  <dd className="mt-1 font-display text-4xl text-ink tabular-nums">{n.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
-
-        {/* What's free and what costs */}
-        <section aria-labelledby="pricing" className="border-t border-line">
-          <div className="mx-auto max-w-page px-4 py-20 sm:px-6">
-            <SectionHeading id="pricing" title="Free where it matters. Pay only for AI." body="Building and downloading your resume never costs anything. AI actions use tokens you buy once." />
-            <div className="mt-10 grid gap-6 md:grid-cols-2">
-              <div className="rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
-                <h3 className="text-lg font-semibold text-ink">Always free</h3>
-                <ul className="mt-5 space-y-3">
-                  {FREE.map((item) => (
-                    <li key={item} className="flex gap-3 text-ink-2"><CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />{item}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className="rounded-card border border-line bg-surface p-6 shadow-card sm:p-8">
-                <div className="flex items-baseline justify-between gap-4">
-                  <h3 className="text-lg font-semibold text-ink">AI tools, pay as you go</h3>
-                  <a href="/pricing" className="text-sm text-accent hover:text-accent-hover hover:underline underline-offset-4">See prices</a>
-                </div>
-                <ul className="mt-5 space-y-3">
-                  {PAID.map((item) => (
-                    <li key={item} className="flex gap-3 text-ink-2"><CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-accent" aria-hidden="true" />{item}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Features */}
-        <section aria-labelledby="features" className="border-t border-line bg-surface">
-          <div className="mx-auto max-w-page px-4 py-20 sm:px-6">
-            <SectionHeading id="features" title="What you get" />
-            <ul className="mt-12 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map((f) => (
-                <li key={f.title}>
-                  <f.icon className="h-6 w-6 text-ink-2" aria-hidden="true" />
-                  <h3 className="mt-3 text-base font-semibold text-ink">{f.title}</h3>
-                  <p className="mt-1.5 text-ink-2">{f.body}</p>
-                </li>
-              ))}
-              <li>
-                <a href="/features" className="inline-flex items-center gap-1.5 text-accent hover:text-accent-hover hover:underline underline-offset-4">
-                  All features <ArrowRightIcon className="h-4 w-4" aria-hidden="true" />
-                </a>
+        {/* Trust */}
+        <section aria-labelledby="trust" className="cv-auto mx-auto max-w-page px-4 py-20 sm:px-6 lg:py-24">
+          <SectionHeading id="trust" eyebrow="Built carefully" title="Your career details deserve care." />
+          <ul className="mt-12 grid gap-px overflow-hidden rounded-panel border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+            {TRUST.map((t) => (
+              <li key={t.label} className="bg-surface p-6">
+                <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{t.label}</p>
+                <h3 className="mt-4 text-base font-semibold text-ink">{t.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-2">{t.body}</p>
               </li>
-            </ul>
-          </div>
-        </section>
-
-        {/* Feedback for tokens */}
-        <section aria-labelledby="feedback" className="border-t border-line">
-          <div className="mx-auto max-w-page px-4 py-16 sm:px-6">
-            <div className="flex flex-col gap-6 rounded-panel border border-line bg-surface p-6 shadow-card sm:p-10 md:flex-row md:items-center md:justify-between">
-              <div className="flex gap-4">
-                <BugAntIcon className="mt-1 h-6 w-6 shrink-0 text-ink-2" aria-hidden="true" />
-                <div>
-                  <h2 id="feedback" className="text-xl font-semibold text-ink">Found a bug or missing a feature?</h2>
-                  <p className="mt-2 max-w-xl text-ink-2">Tell us. If we act on your report or idea, we add free AI tokens to your account, usually within 48 hours.</p>
-                </div>
-              </div>
-              <Button to={isAuthenticated ? USER_ROUTES.FEEDBACK : PUBLIC_ROUTES.CONTACT_US} className="shrink-0">
-                {isAuthenticated ? 'Send feedback' : 'Contact us'}
-              </Button>
-            </div>
+            ))}
+          </ul>
+          <div className="mt-6 flex flex-col gap-4 rounded-panel border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-ink-2">
+              <span className="font-semibold text-ink">Found a bug or missing a feature?</span>{' '}
+              Tell us. If we act on it, we add free AI tokens to your account.
+            </p>
+            <Button to={isAuthenticated ? USER_ROUTES.FEEDBACK : PUBLIC_ROUTES.CONTACT_US} className="shrink-0">
+              {isAuthenticated ? 'Send feedback' : 'Contact us'}
+            </Button>
           </div>
         </section>
 
         {/* Closing call to action */}
-        <section aria-labelledby="start" className="border-t border-line bg-surface">
-          <div className="mx-auto max-w-page px-4 py-20 text-center sm:px-6">
-            <h2 id="start" className="font-display text-3xl font-normal tracking-tight text-ink sm:text-5xl">Your next application starts here</h2>
-            <p className="mx-auto mt-4 max-w-lg text-lg text-ink-2">Free to start. No card, no subscription.</p>
-            <div className="mt-8 flex justify-center">
-              <Button to={startTo} variant="primary" size="lg" iconRight={ArrowRightIcon}>
-                {isAuthenticated ? 'Go to my resumes' : 'Build my resume'}
-              </Button>
+        <section aria-labelledby="start" className="relative overflow-hidden bg-night text-night-ink">
+          <NightBackdrop />
+          <div className="relative mx-auto max-w-page px-4 py-24 text-center sm:px-6 lg:py-32">
+            <h2 id="start" className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-6xl">
+              Build it tonight. <span className="hl hl-on hl-solid text-night">Apply tomorrow.</span>
+            </h2>
+            <p className="mx-auto mt-5 max-w-lg text-lg text-night-ink-2">Free to start. No card, no subscription, no watermark.</p>
+            <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button to={startTo} variant="highlight" size="lg" iconRight={ArrowRightIcon}>{startLabel}</Button>
+              {!isAuthenticated && <Button to={PUBLIC_ROUTES.LOGIN} variant="outline-night" size="lg">Log in</Button>}
             </div>
-            {!isAuthenticated && (
-              <p className="mt-4 text-sm text-ink-3">
-                Already have an account? <Link to={PUBLIC_ROUTES.LOGIN} className="text-accent hover:underline underline-offset-4">Log in</Link>
-              </p>
-            )}
           </div>
         </section>
       </main>

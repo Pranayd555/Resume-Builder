@@ -8,7 +8,8 @@
  * Three neutral sets share one ink-blue accent:
  *   :root          graphite light – the signed-in app
  *   .paper         warm paper     – the public site (home, auth, legal)
- *   .dark          graphite dark  – both, when dark mode is on
+ *   .dark          graphite dark  – the app, when dark mode is on
+ *   .dark .paper   navy dark      – the public site, when dark mode is on
  */
 
 :root {
@@ -38,6 +39,16 @@
 
   /* Signature: red-pen review mark, used on ATS feedback only */
   --c-mark: 184 50 42;          /* #b8322a */
+
+  /* Brand: fixed in every theme. Night is the ink-navy stage used for hero,
+     AI and closing sections; highlight is the highlighter-pen yellow used for
+     matched keywords and the one call to action on a night section. */
+  --c-night: 11 18 32;          /* #0b1220 */
+  --c-night-2: 18 27 46;        /* #121b2e raised panels on night */
+  --c-night-line: 34 46 72;     /* #222e48 borders on night */
+  --c-night-ink: 236 240 247;   /* #ecf0f7 text on night */
+  --c-night-ink-2: 156 168 192; /* #9ca8c0 secondary text on night (AA) */
+  --c-highlight: 255 212 59;    /* #ffd43b highlighter */
 
   --shadow-color: 0 0 0;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -85,4 +96,17 @@
 
   --shadow-color: 0 0 0;
   color-scheme: dark;
+}
+
+/* The public site in dark mode is navy, not graphite, so it belongs with the
+   night sections and cards stay clearly separated from the page. */
+.dark .paper {
+  --c-canvas: 8 12 22;          /* #080c16 */
+  --c-surface: 16 23 38;        /* #101726 */
+  --c-raised: 24 33 52;         /* #182134 */
+  --c-line: 36 48 74;           /* #24304a */
+  --c-line-strong: 52 66 96;    /* #344260 */
+  --c-ink: 236 240 247;         /* #ecf0f7 */
+  --c-ink-2: 164 175 196;       /* #a4afc4 */
+  --c-ink-3: 132 145 170;       /* #8491aa (AA on surface) */
 }

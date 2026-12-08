@@ -26,11 +26,20 @@ module.exports = {
         success: { DEFAULT: token('success'), soft: token('success-soft') },
         warning: { DEFAULT: token('warning'), soft: token('warning-soft') },
         danger: { DEFAULT: token('danger'), soft: token('danger-soft') },
-        mark: token('mark')
+        mark: token('mark'),
+        night: {
+          DEFAULT: token('night'),
+          2: token('night-2'),
+          line: token('night-line'),
+          ink: token('night-ink'),
+          'ink-2': token('night-ink-2')
+        },
+        highlight: token('highlight')
       },
       fontFamily: {
         sans: ['"Instrument Sans"', 'ui-sans-serif', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
-        display: ['Newsreader', 'Georgia', '"Times New Roman"', 'serif']
+        display: ['"Instrument Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace']
       },
       borderRadius: {
         control: '8px',

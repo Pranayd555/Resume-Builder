@@ -11,7 +11,7 @@ export default function AuthShell({ title, description, children, footer }) {
       <main id="main" className="flex flex-1 items-start justify-center px-4 py-10 sm:items-center sm:py-16">
         <div className="w-full max-w-md">
           <div className="mb-6 text-center">
-            <h1 className="font-display text-3xl font-normal tracking-tight text-ink">{title}</h1>
+            <h1 className="font-display text-3xl font-semibold tracking-[-0.025em] text-ink">{title}</h1>
             {description && <p className="mt-2 text-ink-2">{description}</p>}
           </div>
           <div className="rounded-panel border border-line bg-surface p-6 shadow-card sm:p-8">

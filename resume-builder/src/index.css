@@ -38,6 +38,85 @@
   }
 }
 
+/* Marketing pages: highlighter, red pen and the night stage. */
+@layer components {
+  /* Highlighter sweep on a matched keyword. Add .hl-on to draw it. */
+  .hl {
+    background-image: linear-gradient(rgb(var(--c-highlight) / 0.75), rgb(var(--c-highlight) / 0.75));
+    background-repeat: no-repeat;
+    background-position: 0 60%;
+    background-size: 0% 78%;
+    border-radius: 2px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size 520ms var(--ease-out);
+  }
+  .hl-on { background-size: 100% 78%; }
+  /* On night sections the highlighter is drawn solid so it stays bright. */
+  .hl-solid { background-image: linear-gradient(rgb(var(--c-highlight)), rgb(var(--c-highlight))); }
+
+  /* A red-pen correction being written in. */
+  .pen-in { animation: pen-in 420ms var(--ease-out) both; }
+
+  /* Fine engineering grid for night sections, fading out at the edges. */
+  .night-grid {
+    background-image:
+      linear-gradient(rgb(var(--c-night-line) / 0.55) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--c-night-line) / 0.55) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 30%, transparent 100%);
+    mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 30%, transparent 100%);
+  }
+  /* "How it works" ladder: two rails and a rung every 24px. The fill is the
+     same ladder in the brand colour, clipped to how far the climber has gone. */
+  .ladder {
+    --rail: rgb(var(--c-line-strong));
+    border-left: 2px solid var(--rail);
+    border-right: 2px solid var(--rail);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 22px, var(--rail) 22px 24px);
+  }
+  .ladder-fill { --rail: rgb(var(--c-night)); }
+  .dark .ladder-fill { --rail: rgb(var(--c-highlight)); }
+
+  /* The climber: a resume page that climbs down the ladder as you scroll.
+     Two limb poses swap every half rung so it looks like it is climbing. */
+  .climber [data-limb='b'] { display: none; }
+  .climber[data-pose='b'] [data-limb='a'] { display: none; }
+  .climber[data-pose='b'] [data-limb='b'] { display: inline; }
+  .climber svg { transition: transform 140ms var(--ease-out); transform: rotate(-2.5deg); }
+  .climber[data-pose='b'] svg { transform: rotate(2.5deg); }
+  .climber-eyes { transform-box: fill-box; transform-origin: center; animation: climber-blink 5s infinite; }
+  .climber-part { transition: opacity 300ms var(--ease-out); }
+  @media (prefers-reduced-motion: reduce) {
+    .climber-eyes { animation: none; }
+  }
+
+  /* Progressive rendering: the browser skips layout and paint for a section
+     until it nears the viewport, then remembers its real height. */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
+  }
+
+  /* Same grid in the page's own line colour, for mini product UIs. */
+  .paper-grid {
+    background-image:
+      linear-gradient(rgb(var(--c-line) / 0.7) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--c-line) / 0.7) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+}
+
+@keyframes climber-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+
+@keyframes pen-in {
+  from { opacity: 0; transform: translateY(-3px); clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+}
+
 @layer components {
   .form-input {
     @apply border-none focus:ring-0;

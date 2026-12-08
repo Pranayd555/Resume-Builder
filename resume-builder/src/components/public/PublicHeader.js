@@ -16,18 +16,20 @@ const NAV = [
   { label: 'FAQ', href: '/faq' }
 ];
 
-export function BrandMark({ className = '' }) {
+// `onNight`: for use on a night section (always the light-on-dark logo).
+export function BrandMark({ className = '', onNight = false }) {
   const { isDarkMode } = useDarkMode();
+  const darkLogo = onNight || isDarkMode;
   return (
     <Link to={PUBLIC_ROUTES.HOME} className={`inline-flex items-center gap-2.5 rounded-control ${className}`}>
       <img
-        src={isDarkMode ? '/resume-builder-logo-192-dark.png' : '/resume-builder-logo-192-light.png'}
+        src={darkLogo ? '/resume-builder-logo-192-dark.png' : '/resume-builder-logo-192-light.png'}
         width="28"
         height="28"
         alt=""
         className="h-7 w-7 rounded-md"
       />
-      <span className="text-[15px] font-semibold tracking-tight text-ink">{BRAND_NAME}</span>
+      <span className={`text-[15px] font-semibold tracking-tight ${onNight ? "text-night-ink" : "text-ink"}`}>{BRAND_NAME}</span>
     </Link>
   );
 }
@@ -82,11 +84,11 @@ export default function PublicHeader({ minimal = false }) {
           <ThemeToggle />
           {!minimal && (
             isAuthenticated ? (
-              <Button to={dashboard} variant="primary" size="sm" className="hidden sm:inline-flex">Dashboard</Button>
+              <Button to={dashboard} variant="brand" size="sm" className="hidden sm:inline-flex">Dashboard</Button>
             ) : (
               <>
                 <Button to={PUBLIC_ROUTES.LOGIN} variant="ghost" size="sm" className="hidden sm:inline-flex">Log in</Button>
-                <Button to={PUBLIC_ROUTES.REGISTER} variant="primary" size="sm" className="hidden sm:inline-flex">Sign up free</Button>
+                <Button to={PUBLIC_ROUTES.REGISTER} variant="brand" size="sm" className="hidden sm:inline-flex">Sign up free</Button>
               </>
             )
           )}
@@ -116,11 +118,11 @@ export default function PublicHeader({ minimal = false }) {
           </ul>
           <div className="mx-auto flex max-w-page gap-2 border-t border-line px-4 py-3">
             {isAuthenticated ? (
-              <Button to={dashboard} variant="primary" className="flex-1">Dashboard</Button>
+              <Button to={dashboard} variant="brand" className="flex-1">Dashboard</Button>
             ) : (
               <>
                 <Button to={PUBLIC_ROUTES.LOGIN} className="flex-1">Log in</Button>
-                <Button to={PUBLIC_ROUTES.REGISTER} variant="primary" className="flex-1">Sign up free</Button>
+                <Button to={PUBLIC_ROUTES.REGISTER} variant="brand" className="flex-1">Sign up free</Button>
               </>
             )}
           </div>

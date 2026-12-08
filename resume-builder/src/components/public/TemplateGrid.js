@@ -35,7 +35,7 @@ export default function TemplateGrid({ onCount }) {
         <li key={t._id}>
           {t.thumb ? (
             <Link to={target} className="group block rounded-card">
-              <div className="overflow-hidden rounded-card border border-line bg-white shadow-card transition-colors duration-150 ease-out group-hover:border-line-strong">
+              <div className="overflow-hidden rounded-card border border-line bg-white shadow-card transition-[transform,box-shadow,border-color] duration-200 ease-out group-hover:-translate-y-1 group-hover:border-line-strong group-hover:shadow-pop">
                 <img
                   src={t.thumb}
                   alt={`${t.name} resume template`}
@@ -46,7 +46,7 @@ export default function TemplateGrid({ onCount }) {
                   className="aspect-[1/1.414] w-full object-cover object-top"
                 />
               </div>
-              <p className="mt-2 text-sm font-medium text-ink">{t.name}</p>
+              <p className="mt-3 text-sm font-medium text-ink">{t.name}</p>
               <p className="text-xs capitalize text-ink-3">{t.category}</p>
             </Link>
           ) : (

@@ -17,7 +17,7 @@ export default function InfoPage({ title, intro, updated, wide = false, children
       <main id="main" className="flex-1">
         <div className={`mx-auto px-4 py-12 sm:px-6 sm:py-16 ${wide ? 'max-w-page' : 'max-w-3xl'}`}>
           <header className="border-b border-line pb-8">
-            <h1 className="font-display text-4xl font-normal tracking-tight text-ink sm:text-5xl">{title}</h1>
+            <h1 className="font-display text-4xl font-semibold tracking-[-0.025em] text-ink sm:text-5xl">{title}</h1>
             {intro && <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-2">{intro}</p>}
             {updated && <p className="mt-4 text-sm text-ink-3">Last updated {updated}</p>}
           </header>

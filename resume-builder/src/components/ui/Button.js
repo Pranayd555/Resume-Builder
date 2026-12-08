@@ -5,6 +5,7 @@ import Spinner from './Spinner';
 
 // One button for the whole app.
 //   variant: primary (one per view) | secondary | ghost | danger | link
+//            brand | highlight | outline-night (marketing pages)
 //   size:    sm | md | lg
 // Pass `to` for an internal link, `href` for an external one; otherwise it
 // renders a <button type="button">.
@@ -18,7 +19,13 @@ const variants = {
   secondary: 'bg-surface text-ink border border-line-strong hover:bg-raised shadow-card',
   ghost: 'text-ink-2 hover:text-ink hover:bg-raised',
   danger: 'bg-danger text-white hover:bg-danger/90 dark:text-canvas shadow-card',
-  link: 'text-accent hover:text-accent-hover underline-offset-4 hover:underline px-0 py-0 h-auto'
+  link: 'text-accent hover:text-accent-hover underline-offset-4 hover:underline px-0 py-0 h-auto',
+  // Marketing pages only. `brand`: the main call to action on paper sections
+  // (turns highlighter yellow in dark mode). `highlight` / `outline-night`:
+  // primary and secondary buttons placed on a night section.
+  brand: 'bg-night text-night-ink hover:bg-night-2 shadow-card dark:bg-highlight dark:text-night dark:hover:bg-highlight/90',
+  highlight: 'bg-highlight text-night hover:bg-highlight/90 shadow-card',
+  'outline-night': 'border border-night-line text-night-ink hover:bg-night-2'
 };
 
 const sizes = {
