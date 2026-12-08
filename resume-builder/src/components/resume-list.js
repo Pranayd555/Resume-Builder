@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import AuthLoader from './annimations/AuthLoader';
 import {
-  CheckCircleIcon,
-  ClockIcon,
   PlusIcon,
   DocumentTextIcon,
   PencilIcon,
@@ -15,10 +13,12 @@ import {
   ChatBubbleLeftRightIcon,
   ExclamationTriangleIcon,
   ChartBarIcon,
-  SparklesIcon,
   ArrowsRightLeftIcon,
   ReceiptRefundIcon,
-  KeyIcon,
+  ShieldCheckIcon,
+  ClipboardDocumentListIcon,
+  CalendarIcon,
+  EyeIcon,
   XMarkIcon
 } from '@heroicons/react/24/outline';
 import { resumeAPI, analyticsAPI, apiHelpers } from '../services/api';
@@ -28,17 +28,50 @@ import ATSScoreModal from './ATSScoreModal';
 import EmailVerification from './EmailVerification';
 import { useAuth } from '../contexts/AuthContext';
 import { PUBLIC_ROUTES } from '../constants/routes';
+import { Badge, Button, Modal, Spinner } from './ui';
+import NightBackdrop from './public/NightBackdrop';
+
+const MAX_RESUMES = 3;
+
+const formatDate = (value) => {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+// A plain notice above the resume list (out of tokens, verify email, limit reached).
+const Notice = ({ title, children, action, onDismiss }) => (
+  <div className="relative mb-6 flex flex-col gap-4 rounded-card border border-warning/30 bg-warning-soft p-4 pr-12 sm:flex-row sm:items-center sm:justify-between sm:p-5 sm:pr-14">
+    <div className="flex items-start gap-3">
+      <ExclamationTriangleIcon className="mt-0.5 h-5 w-5 flex-shrink-0 text-warning" aria-hidden="true" />
+      <div>
+        <p className="font-medium text-ink">{title}</p>
+        <p className="mt-0.5 text-sm text-ink-2">{children}</p>
+      </div>
+    </div>
+    {action && <div className="pl-8 sm:pl-0">{action}</div>}
+    {onDismiss && (
+      <button
+        type="button"
+        onClick={onDismiss}
+        aria-label="Dismiss"
+        className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-control text-ink-3 hover:bg-raised hover:text-ink"
+      >
+        <XMarkIcon className="h-4 w-4" aria-hidden="true" />
+      </button>
+    )}
+  </div>
+);
 
 // ATS score on a resume card: the real score if the resume was checked, otherwise a plain prompt.
 const ATSScoreDisplay = ({ resume }) => {
   const score = resume.atsAnalysis?.overall_score;
   const hasScore = typeof score === 'number';
 
-  const tone = !hasScore ? 'text-gray-500 dark:text-gray-400'
-    : score >= 80 ? 'text-emerald-700 dark:text-emerald-400'
-      : score >= 60 ? 'text-lime-700 dark:text-lime-400'
-        : score >= 40 ? 'text-amber-700 dark:text-amber-400'
-          : 'text-red-600 dark:text-red-400';
+  const tone = !hasScore ? 'text-ink-3'
+    : score >= 80 ? 'text-success'
+      : score >= 60 ? 'text-accent'
+        : score >= 40 ? 'text-warning'
+          : 'text-danger';
   const label = !hasScore ? 'Not checked yet'
     : score >= 80 ? 'Strong match'
       : score >= 60 ? 'Good match'
@@ -49,22 +82,22 @@ const ATSScoreDisplay = ({ resume }) => {
   const offset = circumference - ((hasScore ? score : 0) / 100) * circumference;
 
   return (
-    <div className="mb-4 flex items-center gap-3">
-      <div className="relative w-12 h-12 flex-shrink-0" aria-hidden="true">
-        <svg className="w-12 h-12 -rotate-90" viewBox="0 0 44 44">
-          <circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" strokeWidth="3" className="text-gray-200 dark:text-gray-700" />
+    <div className="mt-5 flex items-center gap-3 rounded-control bg-raised/60 px-3 py-2.5">
+      <div className="relative h-11 w-11 flex-shrink-0" aria-hidden="true">
+        <svg className="h-11 w-11 -rotate-90" viewBox="0 0 44 44">
+          <circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" strokeWidth="3" className="text-line-strong" />
           {hasScore && (
             <circle cx="22" cy="22" r="20" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"
               className={tone} strokeDasharray={circumference} strokeDashoffset={offset} />
           )}
         </svg>
-        <span className={`absolute inset-0 flex items-center justify-center text-sm font-semibold ${tone}`}>
+        <span className={`absolute inset-0 flex items-center justify-center font-mono text-xs font-medium ${tone}`}>
           {hasScore ? score : '–'}
         </span>
       </div>
-      <div className="flex-1">
-        <h4 className="text-sm font-medium text-gray-900 dark:text-gray-100">ATS score</h4>
-        <p className={`text-xs ${tone}`}>{hasScore ? `${score}/100 · ${label}` : label}</p>
+      <div className="min-w-0">
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">ATS score</p>
+        <p className={`text-sm font-medium ${hasScore ? tone : 'text-ink-2'}`}>{hasScore ? `${score}/100 · ${label}` : label}</p>
       </div>
     </div>
   );
@@ -72,10 +105,8 @@ const ATSScoreDisplay = ({ resume }) => {
 
 function ResumeList() {
   const navigate = useNavigate();
-  const { user, updateUser, canUseAI } = useAuth();
+  const { user, updateUser, canUseAI, balance } = useAuth();
   const [openDropdownId, setOpenDropdownId] = useState(null);
-  const [hoveredCardId, setHoveredCardId] = useState(null);
-  const [focusedCardId, setFocusedCardId] = useState(null);
   const [resumes, setResumes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [atsModalOpen, setAtsModalOpen] = useState(false);
@@ -155,13 +186,9 @@ function ResumeList() {
   const [resumeToDelete, setResumeToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Refs for intersection observer
-  const cardRefs = useRef({});
-  const observerRef = useRef(null);
-
   // Check if user can create new resume - limit to 3 resumes
   const canCreateNewResume = () => {
-    return resumes.length < 3; // Allow only 3 resumes maximum
+    return resumes.length < MAX_RESUMES;
   };
 
   // No subscription limits for free plan
@@ -322,54 +349,6 @@ function ResumeList() {
     }
   }, [error, resumes.length, navigate]);
 
-  // Setup Intersection Observer for mobile scroll focus
-  useEffect(() => {
-    // Only setup observer on mobile devices
-    const isMobile = window.innerWidth < 768; // md breakpoint
-    if (!isMobile) return;
-
-    // Create intersection observer
-    observerRef.current = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const resumeId = entry.target.dataset.resumeId;
-          if (entry.isIntersecting) {
-            setFocusedCardId(resumeId);
-          } else {
-            setFocusedCardId(null);
-          }
-        });
-      },
-      {
-        threshold: 0.5, // Trigger when 50% of the card is visible
-        rootMargin: '-10% 0px -10% 0px' // Add some margin to prevent too frequent changes
-      }
-    );
-
-    // Observe all card elements
-    Object.values(cardRefs.current).forEach((ref) => {
-      if (ref && observerRef.current) {
-        observerRef.current.observe(ref);
-      }
-    });
-
-    // Cleanup function
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
-    };
-  }, [resumes]); // Re-run when resumes change
-
-  // Cleanup observer on unmount
-  useEffect(() => {
-    return () => {
-      if (observerRef.current) {
-        observerRef.current.disconnect();
-      }
-    };
-  }, []);
-
   const handleCreateNew = () => {
     const userData = apiHelpers.getCurrentUserData();
     if (!userData) {
@@ -406,9 +385,11 @@ function ResumeList() {
     });
   };
 
+  // A published resume opens in the preview; a draft cannot be previewed yet,
+  // so it opens in the editor.
   const handleResumeClick = (resumeId, resumeStatus) => {
     if (resumeStatus === 'draft') {
-      toast.warning('Cannot preview draft resumes. Please publish the resume first.');
+      handleEditResume(resumeId);
       return;
     }
     navigate(`/resume-preview/${resumeId}`);
@@ -618,39 +599,11 @@ function ResumeList() {
   //   fetchResumes();
   // };
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'published':
-        return 'bg-green-100 text-green-800';
-      case 'draft':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'archived':
-        return 'bg-gray-100 text-gray-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
   const getStatusDisplayText = (resume) => {
     if (resume.status === 'published') {
       return resume.isActive ? 'Active' : 'Published';
     }
     return resume.status.charAt(0).toUpperCase() + resume.status.slice(1);
-  };
-
-  const getTemplateColor = (template) => {
-    switch (template) {
-      case 'Professional':
-        return 'from-blue-400 to-blue-600';
-      case 'Modern':
-        return 'from-purple-400 to-purple-600';
-      case 'Creative':
-        return 'from-pink-400 to-pink-600';
-      case 'Classic':
-        return 'from-gray-400 to-gray-600';
-      default:
-        return 'from-blue-400 to-blue-600';
-    }
   };
 
   // Loading state
@@ -666,783 +619,349 @@ function ResumeList() {
   // Error state - show loading while redirecting
   if (error && resumes.length === 0) {
     return (
-      <div className="min-h-screen pt-16 flex items-center justify-center">
-        <div className="text-center max-w-md">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <div className="w-8 h-8 border-2 border-red-600 border-t-transparent rounded-full animate-spin"></div>
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">Redirecting to Error Page...</h3>
-          <p className="text-gray-600">Please wait while we redirect you.</p>
+      <div className="min-h-screen pt-16 flex items-center justify-center bg-canvas">
+        <div className="text-center max-w-md px-4">
+          <Spinner className="mx-auto mb-4" />
+          <h2 className="text-lg font-semibold text-ink mb-1">Something went wrong</h2>
+          <p className="text-ink-2">Taking you to the error page.</p>
         </div>
       </div>
     );
   }
 
+  const publishedCount = resumes.filter((r) => r.status === 'published').length;
+  const draftCount = resumes.filter((r) => r.status === 'draft').length;
+  const stats = [
+    { label: 'Resumes', value: resumes.length, suffix: ` / ${MAX_RESUMES}` },
+    { label: 'Published', value: publishedCount },
+    { label: 'Drafts', value: draftCount },
+    user?.isOwnApiKey
+      ? { label: 'AI', value: 'Own key' }
+      : { label: 'AI tokens', value: balance?.total ?? 0 }
+  ];
+  const verifyFirst = isEmailVerificationRequired();
+  const helpLinks = [
+    ...(resumes.length > 0 ? [{ label: 'Share feedback', text: 'Tell us what to improve', icon: ChatBubbleLeftRightIcon, onClick: handleFeedback }] : []),
+    { label: 'Cancellation and refunds', text: 'How refunds work', icon: ReceiptRefundIcon, onClick: () => navigate(PUBLIC_ROUTES.CANCELLATION_REFUNDS) },
+    { label: 'Terms and conditions', text: 'Rules for using the service', icon: ClipboardDocumentListIcon, onClick: () => navigate(PUBLIC_ROUTES.TERMS_CONDITIONS) },
+    { label: 'Privacy policy', text: 'How we handle your data', icon: ShieldCheckIcon, onClick: () => navigate(PUBLIC_ROUTES.PRIVACY_POLICY) }
+  ];
+  const menuItem = 'flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors duration-150 ease-out';
+  const menuEnabled = `${menuItem} text-ink hover:bg-raised`;
+  const menuDisabled = `${menuItem} text-ink-3 cursor-not-allowed`;
+
   return (
-    <div className="min-h-screen pt-16">
-      {/* Disclaimer Banner */}
-      {isTokenExhausted && showBanner && <div className="relative mx-4 mt-4 flex flex-col sm:flex-row items-start sm:items-center 
-          justify-between gap-3
-          bg-transparent
-          dark:bg-gradient-to-r dark:from-purple-900/50 dark:to-blue-900/50 
-          border border-purple-500/30 rounded-xl px-4 py-3 pr-8">
-
-          {/* Close button - floating on the corner */}
-          <button 
-            onClick={() => setShowBanner(false)}
-            className="absolute -top-2.5 -right-2.5 
-            w-5 h-5 flex items-center justify-center
-            bg-gray-700 hover:bg-gray-600
-            text-gray-300 hover:text-white 
-            rounded-full border border-gray-500/50
-            transition-colors duration-200 shadow-md">
-            <XMarkIcon className="w-3 h-3" />
-          </button>
-          
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 shrink-0 bg-gradient-to-br from-yellow-400 to-yellow-600 
-              rounded-xl flex items-center justify-center shadow-lg">
-              <KeyIcon className="w-5 h-5 text-white"/>
-            </div>
+    <div className="min-h-screen bg-canvas pt-16">
+      {/* Night band: greeting, title, main action and the numbers */}
+      <section className="relative overflow-hidden bg-night text-night-ink" aria-labelledby="dashboard-title">
+        <NightBackdrop />
+        <div className="relative mx-auto max-w-page px-4 pb-8 pt-9 sm:px-6 lg:pb-10 lg:pt-12">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-orange-500 dark:text-orange-400 font-semibold text-sm leading-snug">
-                You have 0 tokens left
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-night-ink-2">
+                {user?.firstName ? `Welcome back, ${user.firstName}` : 'Dashboard'}
               </p>
-              <p className="text-gray-800 dark:text-gray-400  text-xs mt-0.5">
-                Add your own Gemini API key in Profile to keep using AI. Your provider bills you, not us.
+              <h1 id="dashboard-title" className="mt-3 text-3xl font-semibold tracking-[-0.035em] sm:text-[2.6rem] sm:leading-[1.05]">
+                My resumes
+              </h1>
+              <p className="mt-2 max-w-xl text-night-ink-2">
+                Edit a resume, check it against a job description and download the PDF.
               </p>
             </div>
-          </div>
-
-          <button 
-            onClick={() => navigate('/profile')}
-            className="bg-purple-600 hover:bg-purple-500 text-white 
-            text-xs font-bold px-4 py-2 rounded-lg whitespace-nowrap w-full sm:w-auto">
-            Add My Key →
-          </button>
-
-        </div>}
-
-
-      <div className="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        {/* Page Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8">
-          <div className="flex-1">
-            <div className="flex flex-col sm:flex-column sm:items-left gap-1 mb-2">
-              <div className="flex items-center gap-3">
-                <h1 className="text-2xl sm:text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-                  My Resumes
-                </h1>
-              </div>
-
-            </div>
-            <p className="text-gray-600 dark:text-gray-400 text-base sm:text-lg">
-              Create and manage your professional resumes
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-4 justify-end">
             {canCreateNewResume() && (
-              <button
+              <Button
+                variant="highlight"
+                size="lg"
+                icon={PlusIcon}
                 onClick={handleCreateNew}
-                disabled={isEmailVerificationRequired()}
-                className={`flex items-center gap-2 px-6 py-3 rounded-xl transition-all duration-200 shadow-lg font-semibold text-sm sm:text-base min-w-[140px] sm:min-w-auto ${isEmailVerificationRequired()
-                  ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600 cursor-not-allowed opacity-75'
-                  : 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 hover:shadow-xl transform hover:scale-105'
-                  }`}
+                disabled={verifyFirst}
+                title={verifyFirst ? 'Verify your email to create a resume' : undefined}
+                className="self-start sm:self-auto"
               >
-                <PlusIcon className="w-5 h-5 sm:w-6 sm:h-6" />
-                <span className="whitespace-nowrap">
-                  {isEmailVerificationRequired() ? 'Verify Email First' : 'Create New Resume'}
-                </span>
-              </button>
+                {verifyFirst ? 'Verify email first' : 'New resume'}
+              </Button>
             )}
-            {/* "Create Your Own Template" is hidden: the feature is retired from the UI.
-                Its page (/create-template, CreateTemplate.js) and APIs are kept in the code. */}
           </div>
-        </div>
 
-        {/* Email Verification Banner */}
-        {isEmailVerificationRequired() && (
-          <div className="backdrop-blur-md bg-orange-50/80 border border-orange-200 rounded-2xl shadow-xl p-4 sm:p-6 mb-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <div className="flex-shrink-0">
-                  <ExclamationTriangleIcon className="w-6 h-6 text-orange-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-orange-800 mb-1">
-                    Email Verification Required
-                  </h3>
-                  <p className="text-orange-700 text-sm sm:text-base">
-                    Please verify your email address to create and manage resumes.
-                  </p>
-                </div>
+          <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-card border border-night-line bg-night-line sm:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.label} className="bg-night-2 px-4 py-3.5">
+                <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-night-ink-2">{s.label}</dt>
+                <dd className="mt-1 text-2xl font-semibold tabular-nums tracking-tight">
+                  {s.value}
+                  {s.suffix && <span className="text-base font-normal text-night-ink-2">{s.suffix}</span>}
+                </dd>
               </div>
-              <button
-                onClick={() => navigate('/profile')}
-                className="bg-gradient-to-r from-orange-500 to-red-500 text-white px-6 py-3 rounded-xl hover:from-orange-600 hover:to-red-600 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 font-semibold text-sm sm:text-base whitespace-nowrap"
-              >
-                Verify Email
-              </button>
-            </div>
-          </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-page px-4 py-8 sm:px-6 lg:py-10">
+        {isTokenExhausted && showBanner && (
+          <Notice
+            title="You have 0 AI tokens left"
+            onDismiss={() => setShowBanner(false)}
+            action={(
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="brand" to="/payment">Buy tokens</Button>
+                <Button size="sm" to="/profile">Add my own key</Button>
+              </div>
+            )}
+          >
+            Buy a token pack, or add your own Gemini API key in your profile to keep using AI. With your own key, your provider bills you, not us.
+          </Notice>
         )}
 
-        {/* Resume Limit Banner */}
+        {verifyFirst && (
+          <Notice
+            title="Verify your email"
+            action={<Button size="sm" variant="brand" onClick={() => navigate('/profile')}>Verify email</Button>}
+          >
+            Verify your email address to create and manage resumes.
+          </Notice>
+        )}
+
         {!canCreateNewResume() && (
-          <div className="backdrop-blur-md bg-orange-50/80 border border-orange-200 rounded-2xl shadow-xl p-4 sm:p-6 mb-6">
-            <div className="flex items-start gap-3">
-              <div className="flex-shrink-0">
-                <ExclamationTriangleIcon className="w-6 h-6 text-orange-600" />
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-orange-800 mb-1">
-                  Resume Limit Reached
-                </h3>
-                <p className="text-orange-700 text-sm sm:text-base">
-                  You have reached the maximum limit of 3 resumes. Please delete an existing resume to create a new one.
-                </p>
-              </div>
-            </div>
-          </div>
+          <Notice title={`You have used all ${MAX_RESUMES} resumes`}>
+            Delete a resume to create a new one.
+          </Notice>
         )}
 
-
-        {/* Search and Filter */}
-        {/* <div className="backdrop-blur-md bg-white/70 dark:bg-orange-50/95 rounded-2xl shadow-xl border border-white/20 dark:border-orange-200/30 p-4 sm:p-6 mb-8">
-          <div className="flex flex-col gap-4">
-            <div className="w-full">
-              <form onSubmit={handleSearch} className="flex gap-3">
-                <div className="flex-1 relative group">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <MagnifyingGlassIcon className="h-5 w-5 text-gray-400 group-focus-within:text-blue-500 transition-colors duration-200" />
-                  </div>
-                  <input
-                    type="text"
-                    placeholder="Search resumes..."
-                    value={filters.search}
-                    onChange={(e) => handleFilterChange('search', e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 backdrop-blur-md bg-white/80 dark:bg-orange-50/95 border border-white/30 dark:border-orange-200/40 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 text-sm sm:text-base placeholder-gray-400 dark:placeholder-gray-600 shadow-lg hover:shadow-xl transition-all duration-200"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 sm:px-6 py-2.5 rounded-xl hover:from-blue-700 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 flex items-center justify-center min-w-[80px] sm:min-w-[120px] font-semibold"
-                >
-                  <MagnifyingGlassIcon className="w-4 h-4 sm:w-5 sm:h-5 sm:hidden" />
-                  <span className="hidden sm:flex items-center gap-2">
-                    <MagnifyingGlassIcon className="w-4 h-4" />
-                    Search
-                  </span>
-                </button>
-              </form>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <FunnelIcon className="w-4 h-4 text-gray-500" />
-                <span className="text-sm font-medium text-gray-600 dark:text-gray-400 hidden sm:inline">Filter by:</span>
-              </div>
-              <div 
-                ref={statusDropdownRef}
-                className="relative"
-              >
-                <button
-                  onClick={() => setShowStatusDropdown(!showStatusDropdown)}
-                  className="flex items-center justify-between gap-3 px-4 py-2.5 backdrop-blur-md bg-white/70 dark:bg-orange-50/95 border border-white/20 dark:border-orange-200/30 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 text-sm sm:text-base min-w-[160px] group"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className={`${getSelectedOption().color} flex items-center transition-colors duration-200`}>
-                      {getSelectedOption().icon}
-                    </span>
-                    <span className="font-medium text-gray-700 dark:text-gray-500">{getSelectedOption().label}</span>
-                  </div>
-                  <ChevronDownIcon 
-                    className={`w-4 h-4 text-gray-500 dark:text-gray-400 transition-transform duration-200 ${showStatusDropdown ? 'rotate-180' : ''}`} 
-                  />
-                </button>
-
-                {showStatusDropdown && createPortal(
-                  <div 
-                    data-dropdown="status"
-                    className="fixed z-[9999] backdrop-blur-md bg-white/90 dark:bg-orange-50/95 rounded-xl shadow-xl border border-white/20 dark:border-orange-200/40 ring-1 ring-black/5 overflow-hidden animate-in slide-in-from-top-2 duration-200"
-                    style={{
-                      top: statusDropdownRef.current ? statusDropdownRef.current.getBoundingClientRect().bottom + 8 : 0,
-                      left: statusDropdownRef.current ? statusDropdownRef.current.getBoundingClientRect().left : 0,
-                      width: statusDropdownRef.current ? statusDropdownRef.current.offsetWidth : 'auto',
-                      minWidth: '160px'
-                    }}
+        {resumes.length > 0 ? (
+          <>
+            <h2 className="sr-only">Your resumes</h2>
+            <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+              {resumes.map((resume) => {
+                const isDraft = resume.status === 'draft';
+                const isPublished = resume.status === 'published';
+                const downloading = downloadingResumes.has(resume.id);
+                const menuOpen = openDropdownId === resume.id;
+                return (
+                  <li
+                    key={resume.id}
+                    data-resume-id={resume.id}
+                    className="group relative flex flex-col rounded-card border border-line bg-surface shadow-card transition-colors duration-150 ease-out hover:border-line-strong"
                   >
-                    <div className="py-2">
-                      {statusOptions.map((option, index) => (
+                    <div className="flex flex-1 flex-col p-5">
+                      <div className="flex items-start justify-between gap-3">
+                        <Badge tone={isPublished ? 'success' : isDraft ? 'warning' : 'neutral'}>
+                          {getStatusDisplayText(resume)}
+                        </Badge>
                         <button
-                          key={option.value}
-                          onClick={() => handleStatusSelect(option.value)}
-                          className={`w-full text-left px-4 py-3 text-sm flex items-center gap-3 transition-all duration-150 hover:bg-white/60 hover:backdrop-blur-sm group ${
-                            option.value === filters.status 
-                              ? 'bg-gradient-to-r from-blue-50 to-purple-50 border-l-4 border-blue-500 font-semibold' 
-                              : 'hover:translate-x-1'
-                          }`}
-                          style={{
-                            animationDelay: `${index * 50}ms`
-                          }}
-                        >
-                          <span className={`${option.color} flex items-center transition-all duration-200 ${
-                            option.value === filters.status ? 'scale-110' : 'group-hover:scale-110'
-                          }`}>
-                            {option.icon}
-                          </span>
-                          <span className={`${
-                            option.value === filters.status 
-                              ? 'text-blue-700' 
-                              : 'text-gray-700 group-hover:text-gray-900'
-                          } transition-colors duration-200`}>
-                            {option.label}
-                          </span>
-                          {option.value === filters.status && (
-                            <CheckIcon className="w-4 h-4 text-blue-500 ml-auto" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  </div>,
-                  document.body
-                )}
-              </div>
-            </div>
-          </div>
-        </div> */}
-
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="backdrop-blur-md bg-white/70 dark:bg-orange-50/95 rounded-2xl shadow-xl border border-white/20 dark:border-orange-200/30 p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-600 text-sm font-medium">Total Resumes</p>
-                <p className="text-3xl font-bold text-gray-900">{resumes.length}/3</p>
-                {resumes.length >= 3 && (
-                  <p className="text-xs text-red-600 font-medium mt-1">Limit Reached</p>
-                )}
-              </div>
-              <div className={`w-12 h-12 rounded-xl flex items-center justify-center shadow-lg ${resumes.length >= 3
-                ? 'bg-gradient-to-br from-red-400 to-red-600'
-                : 'bg-gradient-to-br from-blue-400 to-blue-600'
-                }`}>
-                <DocumentTextIcon className="w-6 h-6 text-white" />
-              </div>
-            </div>
-          </div>
-
-          <div className="backdrop-blur-md bg-white/70 dark:bg-orange-50/95 rounded-2xl shadow-xl border border-white/20 dark:border-orange-200/30 p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-600 text-sm font-medium">Active Resumes</p>
-                <p className="text-3xl font-bold text-gray-900">{resumes.filter(r => r.isActive === true).length}</p>
-              </div>
-              <div className="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
-                <CheckCircleIcon className="w-6 h-6 text-white" />
-              </div>
-            </div>
-          </div>
-
-          <div className="backdrop-blur-md bg-white/70 dark:bg-orange-50/95 rounded-2xl shadow-xl border border-white/20 dark:border-orange-200/30 p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-600 text-sm font-medium">Draft Resumes</p>
-                <p className="text-3xl font-bold text-gray-900">{resumes.filter(r => r.status === 'draft').length}</p>
-              </div>
-              <div className="w-12 h-12 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-xl flex items-center justify-center shadow-lg">
-                <ClockIcon className="w-6 h-6 text-white" />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Resume List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {resumes.length > 0 ? (
-            resumes.map((resume, index) => (
-              <div
-                key={resume.id}
-                ref={(el) => {
-                  if (el) {
-                    cardRefs.current[resume.id] = el;
-                  }
-                }}
-                data-resume-id={resume.id}
-                className={`backdrop-blur-md bg-white/70 dark:bg-orange-50/95 rounded-2xl shadow-xl border border-white/20 dark:border-orange-200/30 overflow-hidden cursor-pointer transition-all duration-200 group ${hoveredCardId === resume.id || focusedCardId === resume.id
-                  ? 'bg-white/80 dark:bg-orange-50/100 shadow-2xl scale-105'
-                  : ''
-                  } hover:bg-white/80 dark:hover:bg-orange-50/100 hover:shadow-2xl hover:scale-105`}
-                onClick={() => handleResumeClick(resume.id, resume.status)}
-                onMouseEnter={() => setHoveredCardId(resume.id)}
-                onMouseLeave={() => setHoveredCardId(null)}
-              >
-                {/* Card Header */}
-                <div className="p-6 pb-4">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className={`w-12 h-12 bg-gradient-to-br ${getTemplateColor(resume.template?.name || 'Default')} rounded-xl flex items-center justify-center shadow-lg transition-transform duration-200 ${hoveredCardId === resume.id || focusedCardId === resume.id ? 'scale-110' : 'group-hover:scale-110'
-                      }`}>
-                      <DocumentTextIcon className="w-6 h-6 text-white" />
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(resume.status)}`}>
-                        {getStatusDisplayText(resume)}
-                      </span>
-                      <div className="relative">
-                        <button
+                          type="button"
                           onClick={(e) => handleMenuClick(e, resume.id)}
-                          className={`p-1.5 bg-gray-100/80 text-gray-600 rounded-lg hover:bg-gray-200/80 transition-colors ${hoveredCardId === resume.id || focusedCardId === resume.id ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                            }`}
-                          title="More Actions"
+                          className="relative z-10 -mr-1.5 -mt-1.5 inline-flex h-8 w-8 items-center justify-center rounded-control text-ink-3 transition-colors duration-150 ease-out hover:bg-raised hover:text-ink"
+                          aria-label={`More actions for ${resume.title}`}
+                          aria-haspopup="menu"
+                          aria-expanded={menuOpen}
                           data-dropdown-button
                         >
-                          <EllipsisVerticalIcon className="w-4 h-4" />
+                          <EllipsisVerticalIcon className="h-5 w-5" aria-hidden="true" />
                         </button>
-
-                        {/* Dropdown Menu */}
-                        {openDropdownId === resume.id && createPortal(
-                          <div
-                            className="fixed z-[9999] bg-white dark:bg-orange-50/95 rounded-lg shadow-lg border border-gray-200 dark:border-orange-200/40"
-                            data-dropdown="resume"
-                            style={{
-                              top: dropdownButtonRefs.current[resume.id] ? dropdownButtonRefs.current[resume.id].getBoundingClientRect().bottom + 8 : 0,
-                              right: dropdownButtonRefs.current[resume.id] ? window.innerWidth - dropdownButtonRefs.current[resume.id].getBoundingClientRect().right : 0,
-                              width: '192px'
-                            }}
-                          >
-                            <div className="py-1">
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleEditResume(resume.id);
-                                }}
-                                className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center gap-2"
-                              >
-                                <PencilIcon className="w-4 h-4" />
-                                Edit Resume
-                              </button>
-                              {/* {resume.status === 'published' && (
-                                 <button
-                                   onClick={(e) => {
-                                     e.stopPropagation();
-                                     handleToggleActive(resume.id, resume.status);
-                                   }}
-                                   className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${
-                                     resume.isActive 
-                                       ? 'text-red-600 hover:bg-red-50' 
-                                       : 'text-green-600 hover:bg-green-50'
-                                   }`}
-                                 >
-                                   {resume.isActive ? (
-                                     <EyeSlashIcon className="w-4 h-4" />
-                                   ) : (
-                                     <EyeIcon className="w-4 h-4" />
-                                   )}
-                                   {resume.isActive ? 'Deactivate' : 'Activate'}
-                                 </button>
-                               )} */}
-                              <button
-                                disabled={resume.status === 'draft'}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  navigate(`/template-selection/${resume.id}`);
-                                }}
-                                className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${resume.status === 'draft'
-                                  ? 'text-gray-400 cursor-not-allowed'
-                                  : 'text-gray-700 hover:bg-gray-100'
-                                  }`}
-                              >
-                                <ArrowsRightLeftIcon className="h-4 w-4" />
-                                Change Template
-                              </button>
-
-                              <button
-                                disabled={resume.status === 'draft' || !canCreateNewResume()}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDuplicateResume(resume.id);
-                                }}
-                                className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${resume.status === 'draft' || !canCreateNewResume()
-                                  ? 'text-gray-400 cursor-not-allowed'
-                                  : 'text-gray-700 hover:bg-gray-100'
-                                  }`}
-                                title={!canCreateNewResume() ? 'Maximum of 3 resumes allowed. Delete an existing resume to duplicate this one.' : ''}
-                              >
-                                <DocumentDuplicateIcon className="w-4 h-4" />
-                                {!canCreateNewResume() ? 'Duplicate (Limit Reached)' : 'Duplicate'}
-                              </button>
-
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDownload(resume.id);
-                                }}
-                                disabled={resume.status === 'draft' || downloadingResumes.has(resume.id)}
-                                className={`w-full text-left px-4 py-2 text-sm flex items-center gap-2 ${resume.status === 'draft' || downloadingResumes.has(resume.id)
-                                  ? 'text-gray-400 cursor-not-allowed'
-                                  : 'text-gray-700 hover:bg-gray-100'
-                                  }`}
-                                title={resume.status === 'draft' ? 'Publish resume to download' : 'Download PDF'}
-                              >
-                                {downloadingResumes.has(resume.id) ? (
-                                  <svg className="w-4 h-4 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                  </svg>
-                                ) : (
-                                  <ArrowDownTrayIcon className="w-4 h-4" />
-                                )}
-                                {downloadingResumes.has(resume.id) ? 'Downloading...' : 'Download PDF'}
-                              </button>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleOpenAtsModal(resume.id);
-                                }}
-                                className="w-full text-left px-4 py-2 text-sm text-blue-600 hover:bg-blue-50 flex items-center gap-2"
-                              >
-                                <ChartBarIcon className="w-4 h-4" />
-                                ATS Analysis
-                                <SparklesIcon className="w-3 h-3 text-purple-500" />
-                              </button>
-
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteResume(resume.id);
-                                }}
-                                className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
-                              >
-                                <TrashIcon className="w-4 h-4" />
-                                Delete
-                              </button>
-                            </div>
-                          </div>,
-                          document.body
-                        )}
                       </div>
+
+                      <h3 className="mt-4 text-lg font-semibold leading-snug tracking-tight text-ink">
+                        {/* Stretched over the card: the whole card opens the resume. */}
+                        <button
+                          type="button"
+                          onClick={() => handleResumeClick(resume.id, resume.status)}
+                          className="line-clamp-2 text-left after:absolute after:inset-0 after:rounded-card focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-accent"
+                        >
+                          {resume.title}
+                        </button>
+                      </h3>
+                      <p className="mt-1 font-mono text-xs text-ink-3">{resume.template?.name || 'Default template'}</p>
+
+                      <ATSScoreDisplay resume={resume} />
+
+                      <dl className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-5 text-xs text-ink-3">
+                        <div className="flex items-center gap-1.5">
+                          <dt><CalendarIcon className="h-4 w-4" aria-hidden="true" /><span className="sr-only">Updated</span></dt>
+                          <dd className="tabular-nums">{formatDate(resume.updatedAt)}</dd>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <dt><EyeIcon className="h-4 w-4" aria-hidden="true" /><span className="sr-only">Views</span></dt>
+                          <dd className="tabular-nums">{resume.analytics?.views || 0}</dd>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <dt><ArrowDownTrayIcon className="h-4 w-4" aria-hidden="true" /><span className="sr-only">Downloads</span></dt>
+                          <dd className="tabular-nums">{resume.analytics?.downloads || 0}</dd>
+                        </div>
+                      </dl>
                     </div>
-                  </div>
 
-                  {/* Resume Title */}
-                  <h3 className="text-lg font-semibold text-gray-900 group-hover:text-blue-600 transition-colors duration-200 mb-3 line-clamp-2">
-                    {resume.title}
-                  </h3>
-
-                  {/* Template Info */}
-                  <div className="flex items-center gap-2 mb-4">
-                    <DocumentTextIcon className="w-4 h-4 text-gray-400" />
-                    <span className="text-sm text-gray-600 font-medium">{resume.template?.name || 'Default'}</span>
-                  </div>
-
-                  {/* ATS Score Display */}
-                  <ATSScoreDisplay resume={resume} />
-                </div>
-
-                {/* Card Footer */}
-                <div className="px-6 pb-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-4 text-sm text-gray-500">
-                      <div className="flex items-center gap-1">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                        </svg>
-                        <span>{new Date(resume.updatedAt).toLocaleDateString()}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                        <span>{resume.analytics?.views || 0}</span>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                        <span>{resume.analytics?.downloads || 0}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className={`grid gap-2 ${resume.status === 'published' ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleEditResume(resume.id);
-                      }}
-                      className="bg-blue-100 text-blue-600 px-3 py-2.5 rounded-lg hover:bg-blue-200 transition-colors font-medium text-xs flex items-center justify-center gap-1"
-                    >
-                      <PencilIcon className="w-3 h-3" />
-                      Edit
-                    </button>
-                    {resume.status === 'published' && (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleOpenAtsModal(resume.id);
-                        }}
-                        className="px-3 py-2.5 rounded-lg transition-colors font-medium text-xs flex items-center justify-center gap-1 bg-orange-100 text-orange-600 hover:bg-orange-200"
-                      >
-                        <SparklesIcon className="w-3 h-3 text-orange-500" />
-                        ATS
-                      </button>
-                    )}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDownload(resume.id);
-                      }}
-                      disabled={resume.status === 'draft' || downloadingResumes.has(resume.id)}
-                      className={`px-3 py-2.5 rounded-lg transition-colors font-medium text-xs flex items-center justify-center gap-1 ${resume.status === 'draft' || downloadingResumes.has(resume.id)
-                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                        : 'bg-green-100 text-green-600 hover:bg-green-200'
-                        }`}
-                      title={resume.status === 'draft' ? 'Publish resume to download' : 'Download PDF'}
-                    >
-                      {downloadingResumes.has(resume.id) ? (
-                        <svg className="w-3 h-3 animate-spin" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                        </svg>
-                      ) : (
-                        <ArrowDownTrayIcon className="w-3 h-3" />
+                    <div className={`relative z-10 grid gap-1 border-t border-line p-2 ${isPublished ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                      <Button size="sm" variant="ghost" icon={PencilIcon} onClick={() => handleEditResume(resume.id)}>
+                        Edit
+                      </Button>
+                      {isPublished && (
+                        <Button size="sm" variant="ghost" icon={ChartBarIcon} onClick={() => handleOpenAtsModal(resume.id)}>
+                          ATS check
+                        </Button>
                       )}
-                      {downloadingResumes.has(resume.id) ? '...' : 'PDF'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="col-span-full">
-              <div className="backdrop-blur-md bg-white/70 rounded-2xl shadow-xl border border-white/20 text-center py-16">
-                <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <DocumentTextIcon className="w-8 h-8 text-gray-500" aria-hidden="true" />
-                </div>
-                <h2 className="text-lg font-semibold text-gray-900 mb-2">Create your first resume</h2>
-                <p className="text-gray-600 mb-6 max-w-md mx-auto px-4">
-                  Start from scratch, or import an existing PDF or Word resume in the editor. Pick a template and download a PDF when you're done.
-                </p>
-                {canCreateNewResume() && (
-                  <button
-                    onClick={handleCreateNew}
-                    disabled={isEmailVerificationRequired()}
-                    className={`px-6 py-3 rounded-lg transition-all duration-200 ${isEmailVerificationRequired()
-                      ? 'bg-gray-200 text-gray-600 cursor-not-allowed'
-                      : 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700'
-                      }`}
-                  >
-                    {isEmailVerificationRequired() ? 'Verify your email to start' : 'Create your first resume'}
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        icon={ArrowDownTrayIcon}
+                        loading={downloading}
+                        disabled={isDraft}
+                        onClick={() => handleDownload(resume.id)}
+                        title={isDraft ? 'Publish the resume to download it' : 'Download PDF'}
+                      >
+                        PDF
+                      </Button>
+                    </div>
 
-        {/* Pagination */}
+                    {menuOpen && createPortal(
+                      <div
+                        role="menu"
+                        aria-label={`Actions for ${resume.title}`}
+                        className="fixed z-[90] w-52 overflow-hidden rounded-card border border-line bg-surface py-1 shadow-pop"
+                        data-dropdown="resume"
+                        style={{
+                          top: dropdownButtonRefs.current[resume.id] ? dropdownButtonRefs.current[resume.id].getBoundingClientRect().bottom + 6 : 0,
+                          right: dropdownButtonRefs.current[resume.id] ? window.innerWidth - dropdownButtonRefs.current[resume.id].getBoundingClientRect().right : 0
+                        }}
+                      >
+                        <button type="button" role="menuitem" className={menuEnabled} onClick={(e) => { e.stopPropagation(); handleEditResume(resume.id); }}>
+                          <PencilIcon className="h-4 w-4 text-ink-3" aria-hidden="true" /> Edit resume
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={isDraft}
+                          className={isDraft ? menuDisabled : menuEnabled}
+                          onClick={(e) => { e.stopPropagation(); navigate(`/template-selection/${resume.id}`); }}
+                        >
+                          <ArrowsRightLeftIcon className="h-4 w-4 text-ink-3" aria-hidden="true" /> Change template
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={isDraft || !canCreateNewResume()}
+                          className={isDraft || !canCreateNewResume() ? menuDisabled : menuEnabled}
+                          onClick={(e) => { e.stopPropagation(); handleDuplicateResume(resume.id); }}
+                          title={!canCreateNewResume() ? `You can have up to ${MAX_RESUMES} resumes. Delete one to duplicate this one.` : ''}
+                        >
+                          <DocumentDuplicateIcon className="h-4 w-4 text-ink-3" aria-hidden="true" />
+                          {!canCreateNewResume() ? 'Duplicate (limit reached)' : 'Duplicate'}
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={isDraft || downloading}
+                          className={isDraft || downloading ? menuDisabled : menuEnabled}
+                          onClick={(e) => { e.stopPropagation(); handleDownload(resume.id); }}
+                          title={isDraft ? 'Publish the resume to download it' : 'Download PDF'}
+                        >
+                          {downloading ? <Spinner size="sm" /> : <ArrowDownTrayIcon className="h-4 w-4 text-ink-3" aria-hidden="true" />}
+                          {downloading ? 'Downloading' : 'Download PDF'}
+                        </button>
+                        <button type="button" role="menuitem" className={menuEnabled} onClick={(e) => { e.stopPropagation(); handleOpenAtsModal(resume.id); }}>
+                          <ChartBarIcon className="h-4 w-4 text-ink-3" aria-hidden="true" /> ATS check
+                        </button>
+                        <div className="my-1 border-t border-line" role="separator" />
+                        <button
+                          type="button"
+                          role="menuitem"
+                          className={`${menuItem} text-danger hover:bg-danger-soft`}
+                          onClick={(e) => { e.stopPropagation(); handleDeleteResume(resume.id); }}
+                        >
+                          <TrashIcon className="h-4 w-4" aria-hidden="true" /> Delete
+                        </button>
+                      </div>,
+                      document.body
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        ) : (
+          <div className="rounded-panel border border-dashed border-line-strong bg-surface px-6 py-14 text-center">
+            <DocumentTextIcon className="mx-auto h-8 w-8 text-ink-3" aria-hidden="true" />
+            <h2 className="mt-4 text-lg font-semibold text-ink">Create your first resume</h2>
+            <p className="mx-auto mt-2 max-w-md text-sm text-ink-2">
+              Start from scratch, or import an existing PDF or Word resume in the editor. Pick a template and download a PDF when you're done.
+            </p>
+            {canCreateNewResume() && (
+              <Button variant="brand" icon={PlusIcon} className="mt-6" onClick={handleCreateNew} disabled={verifyFirst}>
+                {verifyFirst ? 'Verify your email to start' : 'Create your first resume'}
+              </Button>
+            )}
+          </div>
+        )}
+
         {pagination.pages > 1 && (
-          <div className="flex items-center justify-center mt-8 space-x-2">
-            <button
-              onClick={() => handlePageChange(pagination.page - 1)}
-              disabled={pagination.page === 1}
-              className="px-3 py-2 rounded-lg border border-gray-300 text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Previous
-            </button>
-
-            {Array.from({ length: pagination.pages }, (_, i) => i + 1).map(page => (
-              <button
+          <nav aria-label="Pages" className="mt-8 flex items-center justify-center gap-2">
+            <Button size="sm" onClick={() => handlePageChange(pagination.page - 1)} disabled={pagination.page === 1}>Previous</Button>
+            {Array.from({ length: pagination.pages }, (_, i) => i + 1).map((page) => (
+              <Button
                 key={page}
+                size="sm"
+                variant={page === pagination.page ? 'brand' : 'secondary'}
+                aria-current={page === pagination.page ? 'page' : undefined}
                 onClick={() => handlePageChange(page)}
-                className={`px-3 py-2 rounded-lg border ${page === pagination.page
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'border-gray-300 text-gray-500 hover:bg-gray-50'
-                  }`}
               >
                 {page}
-              </button>
+              </Button>
             ))}
-
-            <button
-              onClick={() => handlePageChange(pagination.page + 1)}
-              disabled={pagination.page === pagination.pages}
-              className="px-3 py-2 rounded-lg border border-gray-300 text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Next
-            </button>
-          </div>
+            <Button size="sm" onClick={() => handlePageChange(pagination.page + 1)} disabled={pagination.page === pagination.pages}>Next</Button>
+          </nav>
         )}
 
-        {/* Quick Actions */}
-        {resumes.length > 0 && (
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <button
-              onClick={handleFeedback}
-              className="backdrop-blur-md bg-white/70 rounded-2xl shadow-xl border border-white/20 p-6 hover:bg-white/80 transition-all duration-200 hover:shadow-2xl hover:scale-105 cursor-pointer text-left group"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-200">
-                  <ChatBubbleLeftRightIcon className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-1 group-hover:text-green-600 transition-colors duration-200">Share Feedback</h3>
-                  <p className="text-gray-600 text-sm">Help us improve by sharing your experience</p>
-                </div>
-              </div>
-            </button>
-
-            <button
-              onClick={() => navigate(PUBLIC_ROUTES.CANCELLATION_REFUNDS)}
-              className="backdrop-blur-md bg-white/70 rounded-2xl shadow-xl border border-white/20 p-6 hover:bg-white/80 transition-all duration-200 hover:shadow-2xl hover:scale-105 cursor-pointer text-left group"
-            >
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-gradient-to-br from-red-400 to-red-600 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-200">
-                  <ReceiptRefundIcon className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-1 group-hover:text-blue-600 transition-colors duration-200">Cancellation & Refund Policy</h3>
-                  <p className="text-gray-600 text-sm">Learn how we handle cancellations and refunds</p>
-                </div>
-              </div>
-            </button>
-
-          </div>
-
-
-        )}
-
-        {/* Legal Information Cards */}
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-          <button
-            onClick={() => navigate('/terms-conditions')}
-            className="backdrop-blur-md bg-white/70 rounded-2xl shadow-xl border border-white/20 p-6 hover:bg-white/80 transition-all duration-200 hover:shadow-2xl hover:scale-105 cursor-pointer text-left group"
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-200">
-                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-1 group-hover:text-orange-600 transition-colors duration-200">Terms & Conditions</h3>
-                <p className="text-gray-600 text-sm">Review our terms of service and usage guidelines</p>
-              </div>
-            </div>
-          </button>
-
-          <button
-            onClick={() => navigate('/privacy-policy')}
-            className="backdrop-blur-md bg-white/70 rounded-2xl shadow-xl border border-white/20 p-6 hover:bg-white/80 transition-all duration-200 hover:shadow-2xl hover:scale-105 cursor-pointer text-left group"
-          >
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform duration-200">
-                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-1 group-hover:text-blue-600 transition-colors duration-200">Privacy Policy</h3>
-                <p className="text-gray-600 text-sm">Learn how we protect and handle your personal information</p>
-              </div>
-            </div>
-          </button>
-        </div>
-
-        {/* Delete Confirmation Modal */}
-        {showDeleteModal && resumeToDelete && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-3 sm:p-4">
-            <div className="bg-white rounded-xl sm:rounded-2xl shadow-2xl w-full max-w-sm sm:max-w-md mx-auto transform transition-all">
-              {/* Header */}
-              <div className="px-4 sm:px-6 pt-6 sm:pt-8 pb-4 sm:pb-6 border-b border-gray-100">
-                <div className="flex items-center">
-                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-gradient-to-br from-red-50 to-red-100 rounded-xl sm:rounded-2xl flex items-center justify-center mr-3 sm:mr-4 flex-shrink-0 shadow-lg">
-                    <ExclamationTriangleIcon className="w-5 h-5 sm:w-6 sm:h-6 text-red-600" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-0.5 sm:mb-1">Delete Resume</h3>
-                    <p className="text-sm sm:text-base text-gray-500 font-medium">Permanent Action</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Content */}
-              <div className="px-4 sm:px-6 py-4 sm:py-6">
-                <div className="space-y-3 sm:space-y-4">
-                  {/* Main Message */}
-                  <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg sm:rounded-xl p-3 sm:p-4 border border-blue-100">
-                    <p className="text-gray-800 text-sm sm:text-base leading-relaxed font-medium">
-                      Are you sure you want to permanently delete{' '}
-                      <span className="font-bold text-gray-900 bg-yellow-100 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded break-words">
-                        "{resumeToDelete.title}"
-                      </span>?
-                    </p>
-                  </div>
-
-                  {/* Warning Section */}
-                  <div className="bg-gradient-to-r from-red-50 to-orange-50 border border-red-200 rounded-lg sm:rounded-xl p-3 sm:p-4">
-                    <div className="flex items-start">
-                      <div className="w-8 h-8 sm:w-10 sm:h-10 bg-red-100 rounded-lg sm:rounded-xl flex items-center justify-center mr-3 sm:mr-4 flex-shrink-0 shadow-sm">
-                        <ExclamationTriangleIcon className="w-4 h-4 sm:w-5 sm:h-5 text-red-600" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h4 className="text-red-800 font-bold text-sm sm:text-base mb-1.5 sm:mb-2"> Irreversible Action</h4>
-                        <div className="space-y-1.5 sm:space-y-2 text-xs sm:text-sm text-red-700 leading-relaxed">
-                          <p>This will permanently remove:</p>
-                          <ul className="list-disc list-inside space-y-0.5 sm:space-y-1 ml-2">
-                            <li>The resume and all its content</li>
-                            <li>Analytics and view statistics</li>
-                            <li>Download history and shared links</li>
-                            <li>All associated metadata</li>
-                          </ul>
-                          <p className="font-semibold mt-2 sm:mt-3 text-red-800">
-                            This action cannot be undone.
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="px-4 sm:px-6 pb-6 sm:pb-8 pt-4 sm:pt-6 border-t border-gray-100">
-                <div className="flex flex-col sm:flex-row sm:justify-end gap-3 sm:gap-4">
-                  <button
-                    onClick={() => {
-                      if (!isDeleting) {
-                        setShowDeleteModal(false);
-                        setResumeToDelete(null);
-                      }
-                    }}
-                    disabled={isDeleting}
-                    className="w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 text-gray-600 hover:text-gray-800 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed font-semibold rounded-lg sm:rounded-xl hover:bg-gray-50 border border-gray-200 text-sm sm:text-base"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={confirmDeleteResume}
-                    disabled={isDeleting}
-                    className="w-full sm:w-auto px-6 sm:px-8 py-2.5 sm:py-3 bg-gradient-to-r from-red-600 to-red-700 text-white rounded-lg sm:rounded-xl hover:from-red-700 hover:to-red-800 transition-all duration-200 flex items-center justify-center space-x-2 sm:space-x-3 disabled:opacity-50 disabled:cursor-not-allowed font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 text-sm sm:text-base"
-                  >
-                    {isDeleting ? (
-                      <>
-                        <div className="w-4 h-4 sm:w-5 sm:h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                        <span>Deleting...</span>
-                      </>
-                    ) : (
-                      <>
-                        <TrashIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                        <span>Delete Permanently</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
+        <section aria-labelledby="help-title" className="mt-12 border-t border-line pt-8">
+          <h2 id="help-title" className="font-mono text-xs uppercase tracking-[0.14em] text-ink-3">Help and policies</h2>
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {helpLinks.map(({ label, text, icon: Icon, onClick }) => (
+              <li key={label}>
+                <button
+                  type="button"
+                  onClick={onClick}
+                  className="flex h-full w-full items-start gap-3 rounded-card border border-line bg-surface p-4 text-left transition-colors duration-150 ease-out hover:border-line-strong hover:bg-raised"
+                >
+                  <Icon className="mt-0.5 h-5 w-5 flex-shrink-0 text-ink-3" aria-hidden="true" />
+                  <span>
+                    <span className="block text-sm font-medium text-ink">{label}</span>
+                    <span className="mt-0.5 block text-xs text-ink-2">{text}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
+
+      <Modal
+        open={showDeleteModal && !!resumeToDelete}
+        onClose={() => {
+          if (!isDeleting) {
+            setShowDeleteModal(false);
+            setResumeToDelete(null);
+          }
+        }}
+        title="Delete this resume?"
+        size="sm"
+        footer={(
+          <>
+            <Button
+              onClick={() => { setShowDeleteModal(false); setResumeToDelete(null); }}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button variant="danger" icon={TrashIcon} loading={isDeleting} onClick={confirmDeleteResume}>
+              {isDeleting ? 'Deleting' : 'Delete resume'}
+            </Button>
+          </>
+        )}
+      >
+        <p className="text-ink-2">
+          <span className="font-medium text-ink">{resumeToDelete?.title}</span> will be deleted, with its views,
+          downloads and ATS results. This cannot be undone.
+        </p>
+      </Modal>
 
       {/* ATS Score Modal */}
       <ATSScoreModal

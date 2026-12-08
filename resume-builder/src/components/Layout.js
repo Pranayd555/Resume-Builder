@@ -4,9 +4,8 @@ import Header from './Header';
 import RouteSeo from './RouteSeo';
 import { PUBLIC_ROUTES } from '../constants/routes';
 
-// Public pages use the warm "paper" neutrals; the signed-in app stays
-// graphite (see src/styles/tokens.css and docs/DESIGN.md).
-const PAPER_ROUTES = new Set(Object.values(PUBLIC_ROUTES));
+// Public pages render their own PublicHeader, so the app header never shows there.
+const PUBLIC_PATHS = new Set(Object.values(PUBLIC_ROUTES));
 
 // notFound: set on the catch-all route so unknown URLs get noindex.
 const Layout = ({ children, notFound = false }) => {
@@ -35,13 +34,16 @@ const Layout = ({ children, notFound = false }) => {
     '/admin/settings'
   ];
   
-  const paper = notFound || PAPER_ROUTES.has(location.pathname);
-  // Public pages render their own PublicHeader, so the app header never shows there.
-  const shouldShowHeader = !paper && !routesWithoutHeader.includes(location.pathname);
+  const isPublic = notFound || PUBLIC_PATHS.has(location.pathname);
+  const shouldShowHeader = !isPublic && !routesWithoutHeader.includes(location.pathname);
 
+  // Every page in this layout, public or signed in, uses the "paper" theme:
+  // warm paper in light mode, navy in dark mode (src/styles/tokens.css).
+  // The admin area has its own layout and is not affected.
   useEffect(() => {
-    document.body.classList.toggle('paper', paper);
-  }, [paper]);
+    document.body.classList.add('paper');
+    return () => document.body.classList.remove('paper');
+  }, []);
 
   return (
     <>

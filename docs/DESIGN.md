@@ -28,11 +28,13 @@ adding a screen or restyling one.
 
 ## Themes
 
-- **Graphite light** (`:root`): the signed-in app.
-- **Paper** (`.paper` on `<body>`): public pages (home, login, register, legal, contact, BYOK, 404). `Layout.js` sets it from the route.
-- **Graphite dark** (`.dark` on `<html>`): the signed-in app, when dark mode is on.
-- **Navy dark** (`.dark .paper`): the public pages, when dark mode is on. Navy, not graphite, so night sections belong and cards stay visible. The static pages follow `prefers-color-scheme` with the same values.
-- **Night** (`bg-night` sections): the same in both modes. Public pages use one night band per page at most for the hero or header (homepage hero, auth side panel, legal/contact header, error pages, static page hero), plus the closing call to action and the footer.
+- **Paper** (`.paper` on `<body>`): every page inside `Layout.js`, public and signed in (home, auth, legal, dashboard, editor ...). `Layout.js` adds it on mount.
+- **Navy dark** (`.dark .paper`): the same pages when dark mode is on. Navy, not graphite, so night sections belong and cards stay visible. The static pages follow `prefers-color-scheme` with the same values.
+- **Graphite light / dark** (`:root`, `.dark`): only the admin area (`AdminLayout`) until it is redesigned.
+- **Night** (`bg-night` sections): the same in both modes. One night band per page at most, at the top: homepage hero, auth side panel, legal/contact header, error pages, static page hero, the dashboard header. Also the closing call to action and the footer on public pages.
+
+The app header (`Header.js`) is paper like the public header: brand, page links, a mono token
+chip with a highlighter dot, theme toggle, avatar (to Profile) and Log out (confirmed in a `Modal`).
 
 Never write a raw Tailwind palette colour (`bg-white`, `text-gray-600`, `bg-orange-50`) in new
 code. Use a token so all three themes work without `dark:` variants.

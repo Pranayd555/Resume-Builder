@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { ChartBarIcon, XMarkIcon, DocumentTextIcon, DocumentArrowDownIcon, XCircleIcon, SparklesIcon } from '@heroicons/react/24/outline';
+import { ChartBarIcon, DocumentTextIcon, DocumentArrowUpIcon, XCircleIcon } from '@heroicons/react/24/outline';
 import CustomCKEditorComponent from './customCkeditor.js';
 import AILoader from './annimations/AILoader';
 import { apiHelpers } from '../services/api';
 import aiService from '../services/aiService';
 import { useAuth } from '../contexts/AuthContext';
+import { Button, Modal } from './ui';
 
 const ATSScoreModal = ({
   isOpen,
@@ -18,6 +19,7 @@ const ATSScoreModal = ({
   const [atsFile, setAtsFile] = useState(null);
   const [atsInputType, setAtsInputType] = useState('text'); // 'text' or 'file'
   const [atsGenerating, setAtsGenerating] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   // Token balance and AI permission come from AuthContext
   const { canUseAI } = useAuth();
   const isTokenExhausted = !canUseAI;
@@ -96,249 +98,150 @@ const ATSScoreModal = ({
     }
   };
 
-  // Don't render if modal is not open
   if (!isOpen) return null;
 
+  const jdEmpty = atsInputType === 'text' ? !stripHtmlTags(atsJobDescription).trim() : !atsFile;
+  const optionClass = (active) =>
+    `flex-1 rounded-card border p-3 text-left transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50 ${
+      active ? 'border-accent bg-accent-soft' : 'border-line bg-surface hover:border-line-strong hover:bg-raised'
+    }`;
+
+  const acceptFile = (file) => {
+    if (!file) return;
+    const okType = [
+      'application/pdf',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    ].includes(file.type);
+    const okExt = ['.pdf', '.docx'].some((ext) => file.name.toLowerCase().endsWith(ext));
+    if (okType || okExt) setAtsFile(file);
+    else toast.error('Please upload a PDF or DOCX file. Save old .doc files as .docx first.');
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col border border-gray-200">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200">
-          <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-green-100 rounded-lg">
-              <ChartBarIcon className="h-5 w-5 text-green-600" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
-                ATS Score Analysis
-                <SparklesIcon className="w-4 h-4 text-purple-500" />
-              </h2>
-              <p className="text-xs text-gray-600">Get your resume's ATS compatibility score</p>
-            </div>
-          </div>
-          <button
-            onClick={handleClose}
-            disabled={atsGenerating}
-            className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+    <Modal
+      open={isOpen}
+      onClose={handleClose}
+      dismissible={!atsGenerating}
+      size="lg"
+      title="Check ATS score"
+      description="Compare this resume with a job description. Uses 1 AI token."
+      footer={atsGenerating ? null : (
+        <>
+          <Button onClick={handleClose}>Cancel</Button>
+          <Button
+            variant="brand"
+            icon={ChartBarIcon}
+            onClick={handleSubmit}
+            disabled={isTokenExhausted || jdEmpty}
+            title={isTokenExhausted ? 'No AI tokens left. Buy tokens to continue.' : undefined}
           >
-            <XMarkIcon className="h-4 w-4 text-gray-500" />
-          </button>
+            {isTokenExhausted ? 'No tokens left' : 'Check ATS score'}
+          </Button>
+        </>
+      )}
+    >
+      {atsGenerating ? (
+        <div className="flex h-[360px] items-center justify-center">
+          <AILoader
+            title="Checking your resume"
+            subtitle="We compare your resume with common ATS rules. This usually takes 10 to 30 seconds."
+          />
         </div>
-
-        {/* Modal Content */}
-        <div className="flex-1 overflow-y-auto p-4">
-          {atsGenerating ? (
-            // Show ATS Loader when generating
-            <div className="flex items-center justify-center h-[400px] max-h-[400px]">
-              <AILoader
-                title="Checking your resume"
-                subtitle="We compare your resume with common ATS rules. This usually takes 10 to 30 seconds."
-              />
+      ) : (
+        <div className="space-y-5">
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium text-ink">Job description</legend>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => setAtsInputType('text')}
+                aria-pressed={atsInputType === 'text'}
+                className={optionClass(atsInputType === 'text')}
+              >
+                <span className="flex items-center gap-2 text-sm font-medium text-ink">
+                  <DocumentTextIcon className="h-5 w-5 text-ink-3" aria-hidden="true" /> Paste text
+                </span>
+                <span className="mt-0.5 block pl-7 text-xs text-ink-2">Copy the job post and paste it here</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setAtsInputType('file')}
+                aria-pressed={atsInputType === 'file'}
+                className={optionClass(atsInputType === 'file')}
+              >
+                <span className="flex items-center gap-2 text-sm font-medium text-ink">
+                  <DocumentArrowUpIcon className="h-5 w-5 text-ink-3" aria-hidden="true" /> Upload a file
+                </span>
+                <span className="mt-0.5 block pl-7 text-xs text-ink-2">A PDF or DOCX of the job description</span>
+              </button>
             </div>
-          ) : (
-            // Show form when not generating
-            <div className="space-y-4">
-              {/* Input Type Selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-600 mb-2">
-                  How would you like to provide the job description?
-                </label>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setAtsInputType('text')}
-                    disabled={atsGenerating}
-                    className={`flex-1 p-2.5 rounded-lg border-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${atsInputType === 'text'
-                      ? 'border-green-500 bg-green-50 text-green-700'
-                      : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
-                      }`}
-                  >
-                    <div className="text-center">
-                      <DocumentTextIcon className={`h-6 w-6 mx-auto mb-1.5 ${atsInputType === 'text'
-                        ? 'text-green-600'
-                        : 'text-gray-600 dark:text-gray-400'
-                        }`} />
-                      <span className={`font-medium text-sm ${atsInputType === 'text'
-                        ? 'text-green-700'
-                        : 'text-gray-900 dark:text-gray-700'
-                        }`}>Text Input</span>
-                      <p className={`text-xs mt-0.5 ${atsInputType === 'text'
-                        ? 'text-green-600'
-                        : 'text-gray-600 dark:text-gray-400'
-                        }`}>Paste job description text</p>
-                    </div>
-                  </button>
-                  <button
-                    onClick={() => setAtsInputType('file')}
-                    disabled={atsGenerating}
-                    className={`flex-1 p-2.5 rounded-lg border-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${atsInputType === 'file'
-                      ? 'border-green-500 bg-green-50 text-green-700'
-                      : 'border-gray-200 dark:border-gray-600 hover:border-gray-300 dark:hover:border-gray-500'
-                      }`}
-                  >
-                    <div className="text-center">
-                      <DocumentArrowDownIcon className={`h-6 w-6 mx-auto mb-1.5 ${atsInputType === 'file'
-                        ? 'text-green-600'
-                        : 'text-gray-600 dark:text-gray-400'
-                        }`} />
-                      <span className={`font-medium text-sm ${atsInputType === 'file'
-                        ? 'text-green-700'
-                        : 'text-gray-900 dark:text-gray-700'
-                        }`}>File Upload</span>
-                      <p className={`text-xs mt-0.5 ${atsInputType === 'file'
-                        ? 'text-green-600'
-                        : 'text-gray-600 dark:text-gray-400'
-                        }`}>Upload a PDF or DOCX file</p>
-                    </div>
-                  </button>
-                </div>
+          </fieldset>
+
+          {atsInputType === 'text' && (
+            <div>
+              <div className="overflow-hidden rounded-control border border-line-strong">
+                <CustomCKEditorComponent
+                  value={atsJobDescription}
+                  onChange={setAtsJobDescription}
+                  placeholder="Paste the job description here..."
+                  className="ats-editor"
+                  disabled={atsGenerating}
+                  showAIButton={false}
+                />
               </div>
-
-              {/* Text Input */}
-              {atsInputType === 'text' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-600 mb-2">
-                    Job Description
-                  </label>
-                  <div className={`border border-gray-300 rounded-lg overflow-hidden ${atsGenerating ? 'opacity-50 pointer-events-none' : ''}`}>
-                    <CustomCKEditorComponent
-                      value={atsJobDescription}
-                      onChange={setAtsJobDescription}
-                      placeholder="Paste the job description here..."
-                      className="ats-editor"
-                      disabled={atsGenerating}
-                      showAIButton={false}
-                    />
-                  </div>
-                  <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
-                    You can paste formatted text or type directly. The editor will handle large job descriptions efficiently.
-                  </p>
-                </div>
-              )}
-
-              {/* File Input */}
-              {atsInputType === 'file' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-600 mb-2">
-                    Upload Job Description File
-                  </label>
-                  <div
-                    className={`border-2 border-dashed border-gray-300 rounded-lg p-4 text-center transition-colors relative ${atsGenerating ? 'opacity-50 pointer-events-none' : 'hover:border-gray-400'
-                      } ${atsFile ? 'border-green-400 bg-green-50' : ''}`}
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      if (!atsGenerating) {
-                        e.currentTarget.classList.add('border-blue-400', 'bg-blue-50');
-                      }
-                    }}
-                    onDragLeave={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      if (!atsGenerating) {
-                        e.currentTarget.classList.remove('border-blue-400', 'bg-blue-50');
-                      }
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      if (!atsGenerating) {
-                        e.currentTarget.classList.remove('border-blue-400', 'bg-blue-50');
-
-                        const files = e.dataTransfer.files;
-                        if (files.length > 0) {
-                          const file = files[0];
-                          const allowedTypes = [
-                            'application/pdf',
-                            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-                          ];
-
-                          // Check extension as fallback
-                          const fileName = file.name.toLowerCase();
-                          const allowedExtensions = ['.pdf', '.docx'];
-                          const hasAllowedExtension = allowedExtensions.some(ext => fileName.endsWith(ext));
-
-                          if (allowedTypes.includes(file.type) || hasAllowedExtension) {
-                            setAtsFile(file);
-                          } else {
-                            toast.error('Please upload a PDF or DOCX file. Save old .doc files as .docx first.');
-                          }
-                        }
-                      }
-                    }}
-                  >
-                    <input
-                      type="file"
-                      accept=".pdf,.docx"
-                      onChange={(e) => setAtsFile(e.target.files[0])}
-                      className="hidden"
-                      id="ats-file-input"
-                      disabled={atsGenerating}
-                    />
-                    <label
-                      htmlFor="ats-file-input"
-                      className={`flex flex-col items-center ${atsGenerating ? 'cursor-not-allowed' : 'cursor-pointer'}`}
-                    >
-                      <DocumentArrowDownIcon className={`h-10 w-10 mb-2 ${atsFile ? 'text-green-500' : 'text-gray-400 dark:text-gray-500'}`} />
-                      <div className="flex items-center justify-center gap-2">
-                        <span className="text-sm font-medium text-gray-700 dark:text-gray-600">
-                          {atsFile ? atsFile.name : 'Click to upload or drag and drop'}
-                        </span>
-                        {atsFile && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              setAtsFile(null);
-                            }}
-                            className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors"
-                            title="Remove file"
-                          >
-                            <XCircleIcon className="h-4 w-4" />
-                          </button>
-                        )}
-                      </div>
-                      <span className="text-xs text-orange-500 dark:text-orange-400 mt-1">
-                        PDF or DOCX files only
-                      </span>
-                    </label>
-                  </div>
-                </div>
-              )}
-
-
-              {/* Generate Button */}
-              <div className="pt-2">
-                <button
-                  onClick={handleSubmit}
-                  disabled={atsGenerating || isTokenExhausted || (atsInputType === 'text' && !stripHtmlTags(atsJobDescription).trim()) || (atsInputType === 'file' && !atsFile)}
-                  className={`w-full py-2.5 px-4 rounded-lg transition-colors flex items-center justify-center gap-2 font-medium ${isTokenExhausted
-                    ? 'bg-gradient-to-r from-red-500 to-red-600 text-white cursor-not-allowed opacity-75'
-                    : 'bg-gradient-to-r from-green-500 to-green-600 text-white hover:from-green-600 hover:to-green-700'
-                    } ${atsGenerating ? 'opacity-50 cursor-not-allowed' : ''}`}
-                  title={isTokenExhausted ? 'No AI tokens left. Buy tokens to continue.' : ''}
-                >
-                  <ChartBarIcon className="h-4 w-4" />
-                  <span>{isTokenExhausted ? 'No tokens left' : 'Check ATS score'}</span>
-                </button>
-
-                {/* Token exhaustion message */}
-                {isTokenExhausted && (
-                  <div className="mt-2 text-center">
-                    <span className="text-xs text-red-500">
-                      You have no AI tokens left.
-                      <Link to="/payment" className="text-blue-500 hover:text-blue-700 underline ml-1">
-                        Buy tokens
-                      </Link> to keep using AI.
-                    </span>
-                  </div>
-                )}
-              </div>
+              <p className="mt-1.5 text-xs text-ink-3">Formatting is fine. Long job descriptions work too.</p>
             </div>
           )}
+
+          {atsInputType === 'file' && (
+            <div
+              className={`relative rounded-card border-2 border-dashed p-6 text-center transition-colors duration-150 ease-out ${
+                dragOver ? 'border-accent bg-accent-soft' : atsFile ? 'border-success/50 bg-success-soft' : 'border-line-strong hover:border-ink-3'
+              }`}
+              onDragOver={(e) => { e.preventDefault(); e.stopPropagation(); setDragOver(true); }}
+              onDragLeave={(e) => { e.preventDefault(); e.stopPropagation(); setDragOver(false); }}
+              onDrop={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setDragOver(false);
+                acceptFile(e.dataTransfer.files[0]);
+              }}
+            >
+              <input
+                type="file"
+                accept=".pdf,.docx"
+                onChange={(e) => acceptFile(e.target.files[0])}
+                className="sr-only"
+                id="ats-file-input"
+              />
+              <label htmlFor="ats-file-input" className="flex cursor-pointer flex-col items-center">
+                <DocumentArrowUpIcon className={`mb-2 h-9 w-9 ${atsFile ? 'text-success' : 'text-ink-3'}`} aria-hidden="true" />
+                <span className="text-sm font-medium text-ink">{atsFile ? atsFile.name : 'Choose a file or drop it here'}</span>
+                <span className="mt-1 font-mono text-xs text-ink-3">PDF or DOCX</span>
+              </label>
+              {atsFile && (
+                <button
+                  type="button"
+                  onClick={() => setAtsFile(null)}
+                  className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-control text-ink-3 hover:bg-raised hover:text-danger"
+                  aria-label="Remove file"
+                >
+                  <XCircleIcon className="h-5 w-5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+
+          {isTokenExhausted && (
+            <p className="rounded-control bg-warning-soft px-3 py-2 text-sm text-ink">
+              You have no AI tokens left.{' '}
+              <Link to="/payment" className="font-medium text-accent underline-offset-4 hover:underline">Buy tokens</Link>
+              {' '}to keep using AI.
+            </p>
+          )}
         </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 };
 
