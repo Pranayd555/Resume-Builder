@@ -166,7 +166,7 @@ function Register() {
           )}
         </div>
 
-        <Button type="submit" variant="primary" size="lg" loading={isLoading} className="w-full">
+        <Button type="submit" variant="brand" size="lg" loading={isLoading} className="w-full">
           {isLoading ? 'Creating account…' : 'Create account'}
         </Button>
       </form>

@@ -109,6 +109,7 @@ const ContactUs = () => {
 
   return (
     <InfoPage
+      eyebrow="Support"
       title="Contact us"
       intro="Questions about your account, a payment or a bug? Write to us and we will reply within 48 hours on business days."
       wide
@@ -221,7 +222,7 @@ const ContactUs = () => {
                 />
               </Field>
 
-              <Button type="submit" variant="primary" size="lg" loading={isSubmitting} className="w-full">
+              <Button type="submit" variant="brand" size="lg" loading={isSubmitting} className="w-full">
                 {isSubmitting ? 'Sending message...' : 'Send message'}
               </Button>
             </form>

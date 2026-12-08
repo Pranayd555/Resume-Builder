@@ -229,6 +229,7 @@ const router = createBrowserRouter([
     element: (
       <Layout notFound>
         <ErrorPage
+          code="404"
           title="Page not found"
           subtitle="This page doesn't exist or has moved. Head back to the home page to build your resume."
           showLoginButton={false}

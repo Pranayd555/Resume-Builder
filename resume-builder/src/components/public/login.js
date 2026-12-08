@@ -95,7 +95,7 @@ function Login({ isAdminLogin = false }) {
           </div>
         </div>
 
-        <Button type="submit" variant="primary" size="lg" loading={isLoading} className="w-full">
+        <Button type="submit" variant="brand" size="lg" loading={isLoading} className="w-full">
           {isLoading ? 'Signing in…' : 'Sign in'}
         </Button>
       </form>

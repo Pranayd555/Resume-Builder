@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import useReducedMotion from './useReducedMotion';
+import useReducedMotion from './home/useReducedMotion';
 
 // The background of a night section: a fine engineering grid (CSS, .night-grid)
 // with glowing trails. Small lights travel along the grid lines and turn at

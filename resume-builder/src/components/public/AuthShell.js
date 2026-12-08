@@ -1,23 +1,68 @@
 import React, { forwardRef, useState } from 'react';
 import { EyeIcon, EyeSlashIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { CheckIcon } from '@heroicons/react/20/solid';
 import PublicHeader from './PublicHeader';
+import NightBackdrop from './NightBackdrop';
 import { Input } from '../ui';
 
-// Shared layout for login and register: minimal header, one centred card.
+const PROMISES = [
+  'Free to build and download, no watermark',
+  '5 free AI tokens when you sign up',
+  'One-time token packs, no subscription'
+];
+
+// The night panel beside the form on large screens: the brand promise, what
+// is free, and a sample ATS score, over the glowing-trails grid.
+function AuthStage() {
+  return (
+    <aside aria-label="Why Presmistique" className="relative hidden w-[44%] max-w-[640px] shrink-0 overflow-hidden bg-night text-night-ink lg:flex">
+      <NightBackdrop />
+      <div className="relative flex w-full flex-col justify-between gap-12 p-12 xl:p-16">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-night-ink-2">Free AI resume builder</p>
+          <p className="mt-4 text-4xl font-semibold leading-[1.06] tracking-[-0.035em] xl:text-[2.7rem]">
+            A resume engineered to get you <span className="hl hl-on hl-solid text-night">shortlisted</span>.
+          </p>
+          <ul className="mt-8 space-y-3">
+            {PROMISES.map((p) => (
+              <li key={p} className="flex gap-3 text-night-ink-2">
+                <CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-highlight" aria-hidden="true" />
+                <span className="text-night-ink">{p}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div aria-hidden="true" className="max-w-[280px] rounded-card border border-night-line bg-night-2 p-4 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.7)]">
+          <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.1em] text-night-ink-2">
+            <span>ATS match</span><span className="normal-case tracking-normal">sample</span>
+          </div>
+          <p className="mt-1 text-3xl font-semibold tabular-nums tracking-tight">91<span className="ml-1 text-sm font-normal text-night-ink-2">/ 100</span></p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-night-line"><div className="h-full w-[91%] rounded-full bg-highlight" /></div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+// Shared layout for login and register: minimal header, the night panel on
+// large screens and one form card.
 export default function AuthShell({ title, description, children, footer }) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <PublicHeader minimal />
-      <main id="main" className="flex flex-1 items-start justify-center px-4 py-10 sm:items-center sm:py-16">
-        <div className="w-full max-w-md">
-          <div className="mb-6 text-center">
-            <h1 className="font-display text-3xl font-semibold tracking-[-0.025em] text-ink">{title}</h1>
-            {description && <p className="mt-2 text-ink-2">{description}</p>}
+      <main id="main" className="flex flex-1">
+        <AuthStage />
+        <div className="flex flex-1 items-start justify-center px-4 py-10 sm:items-center sm:py-16">
+          <div className="w-full max-w-md">
+            <div className="mb-6">
+              <h1 className="text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-[2.1rem]">{title}</h1>
+              {description && <p className="mt-2 text-ink-2">{description}</p>}
+            </div>
+            <div className="rounded-panel border border-line bg-surface p-6 shadow-card sm:p-8">
+              {children}
+            </div>
+            {footer && <div className="mt-6 text-sm text-ink-2">{footer}</div>}
           </div>
-          <div className="rounded-panel border border-line bg-surface p-6 shadow-card sm:p-8">
-            {children}
-          </div>
-          {footer && <div className="mt-6 text-center text-sm text-ink-2">{footer}</div>}
         </div>
       </main>
     </div>

@@ -9,6 +9,7 @@ const CancellationRefunds = () => {
 
   return (
     <InfoPage
+      eyebrow="Legal"
       title="Cancellation and refunds"
       intro="We aim for transparency. This policy explains how tokens, cancellations and payment problems are handled."
       updated={LEGAL_LAST_UPDATED}

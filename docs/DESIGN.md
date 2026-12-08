@@ -9,9 +9,9 @@ adding a screen or restyling one.
 |---|---|
 | **Product** | Indian job seekers, mostly freshers, building ATS-friendly resumes for free, with pay-per-use AI. |
 | **Character** | Plain-spoken, careful, encouraging. |
-| **World** | A printed resume on a desk: paper, ink, review marks. |
-| **Moment** | The homepage shows a real resume from our templates with an ATS score note, built in code. |
-| **Signature** | A small red-pen margin mark (`text-mark`), used on ATS feedback only. |
+| **World** | A resume being engineered: warm paper for reading, a navy "night" drafting board for the machinery, a highlighter for what matters. |
+| **Moment** | The homepage hero runs a live ATS match: a job description, the resume and a score that fills in as matched keywords get highlighted. |
+| **Signature** | Highlighter yellow (`highlight`) on matched words and the one call to action on night; a small red-pen mark (`text-mark`) on ATS feedback only. |
 
 ## Files
 
@@ -21,13 +21,18 @@ adding a screen or restyling one.
 | `resume-builder/tailwind.config.js` | Maps the tokens to Tailwind names (`bg-surface`, `text-ink-2` ...), plus radius, shadow and font tokens. |
 | `resume-builder/src/index.css` | Base styles: body, focus ring, reduced motion. Keep it small. |
 | `resume-builder/src/components/ui/` | Shared components: `Button`, `Card`, `Badge`, `Field` + `Input`/`Textarea`/`Select`, `Modal`, `PageHeader`, `StatCard`, `Spinner`. |
+| `resume-builder/src/components/public/NightBackdrop.js` | The background of every night section: the 44px grid (`.night-grid`) with glowing trails on a canvas. |
+| `resume-builder/src/components/public/home/Deferred.js` | Renders a below-the-fold homepage section only when it nears the viewport. |
 | `resume-builder/marketing/layout.js` | The static marketing pages (`/features`, `/pricing` ...). Uses the same values as plain CSS. |
+| `resume-builder/public/night-trails.js` | The trails for the static pages: a plain-script copy of `NightBackdrop`. Keep the two in step. |
 
 ## Themes
 
 - **Graphite light** (`:root`): the signed-in app.
 - **Paper** (`.paper` on `<body>`): public pages (home, login, register, legal, contact, BYOK, 404). `Layout.js` sets it from the route.
-- **Graphite dark** (`.dark` on `<html>`): both, when dark mode is on.
+- **Graphite dark** (`.dark` on `<html>`): the signed-in app, when dark mode is on.
+- **Navy dark** (`.dark .paper`): the public pages, when dark mode is on. Navy, not graphite, so night sections belong and cards stay visible. The static pages follow `prefers-color-scheme` with the same values.
+- **Night** (`bg-night` sections): the same in both modes. Public pages use one night band per page at most for the hero or header (homepage hero, auth side panel, legal/contact header, error pages, static page hero), plus the closing call to action and the footer.
 
 Never write a raw Tailwind palette colour (`bg-white`, `text-gray-600`, `bg-orange-50`) in new
 code. Use a token so all three themes work without `dark:` variants.
@@ -45,14 +50,19 @@ code. Use a token so all three themes work without `dark:` variants.
 | `bg-accent-soft` | Selected state. |
 | `success` `warning` `danger` (+ `-soft`) | Status only, never decoration. |
 | `text-mark` | The red-pen ATS mark. Nowhere else. |
+| `bg-night` `bg-night-2` `border-night-line` | Night sections, panels on night, borders on night. |
+| `text-night-ink` / `text-night-ink-2` | Text on night / secondary text on night. Never `text-ink-*` on night. |
+| `highlight` | Highlighter yellow: matched keywords (`.hl`), the main button on night, links on night. Text on it is `text-night`. |
 
-One accent. No gradients, glows, glass (`backdrop-blur`) or purple/pink decoration.
+One accent for links and focus. The trails on night are the only glow; no gradients, glass
+(`backdrop-blur`) or purple/pink decoration.
 
 ## Type
 
 - **Instrument Sans** (`font-sans`, default) for everything in the interface. Weights 400, 500, 600 only.
-- **Newsreader** (`font-display`) for large public headlines only (home hero, section titles on public pages). Weight 400 or 500.
-- No uppercase tracked labels. Sentence case for headings, buttons and labels.
+- Public headlines: Instrument Sans 600 with tight tracking (`tracking-[-0.03em]` or tighter on the hero).
+- **JetBrains Mono** (`font-mono`) for small eyebrows above headlines ("Legal", "404"), scores, step numbers and table headers on public pages. Uppercase with wide tracking is allowed only in these mono labels.
+- Sentence case for headings, buttons and labels.
 - Page title: `text-2xl font-semibold`. Section title: `text-lg font-semibold`. Body: `text-sm`/`text-base`.
 - Numbers that change (balances, scores, counts): `tabular-nums`.
 
@@ -72,9 +82,14 @@ for "AI". Icon-only buttons need `aria-label`.
 ## Motion
 
 - Hover and state changes: `transition-colors duration-150 ease-out`. Not `transition-all`.
-- At most one entrance animation per page. No scroll-triggered reveals, parallax, floating
-  loops, `hover:scale`, or particle backgrounds.
-- `prefers-reduced-motion` is honoured globally in `index.css`.
+- At most one entrance animation per page. No scroll-triggered reveals, parallax, `hover:scale`
+  or particles. Two deliberate exceptions on public pages: the night trails (`NightBackdrop`)
+  and the climber on the homepage "How it works" ladder, which follows scroll.
+- Canvas animation runs only while on screen and the tab is visible, and is not drawn at all
+  under `prefers-reduced-motion` (the plain grid stays). Reduced motion is also honoured
+  globally in `index.css`.
+- Load below-the-fold homepage sections with `Deferred` + `lazyWithRetry`, and keep heavy
+  libraries (lottie) out of the main bundle.
 
 ## Copy
 
@@ -104,6 +119,8 @@ import { Button, Card, Field, Input, Modal, PageHeader, StatCard, Badge } from '
 ```
 
 - `Button` variants: `primary` (one per view), `secondary`, `ghost`, `danger`, `link`. Pass `to` for router links, `loading` while saving.
+- Public pages: `brand` is the main action on paper (night, turns highlighter yellow in dark mode); on night use `highlight` for the main action and `outline-night` beside it.
+- Public page shells: `AuthShell` (night side panel on large screens, form on paper), `InfoPage` (night header with `eyebrow`, `title`, `intro`; paper body), `ErrorPage` (night stage with a `code` label).
 - `Field` wires `<label for>`, hint and error (`aria-describedby`, `aria-invalid`) to its single child.
 - `Modal` handles Escape, backdrop click, focus trap and focus return.
 

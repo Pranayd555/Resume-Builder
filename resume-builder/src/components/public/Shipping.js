@@ -48,6 +48,7 @@ const Shipping = () => {
 
   return (
     <InfoPage
+      eyebrow="Legal"
       title="Digital delivery and service"
       intro="Presmistique - AI Resume Builder is a 100% digital platform. We provide instant access to professional tools without the need for physical shipping."
       updated={LEGAL_LAST_UPDATED}

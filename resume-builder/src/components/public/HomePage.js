@@ -9,7 +9,7 @@ import PublicHeader from './PublicHeader';
 import PublicFooter from './PublicFooter';
 import lazyWithRetry from '../../utils/lazyWithRetry';
 import HeroDemo from './home/HeroDemo';
-import NightBackdrop from './home/NightBackdrop';
+import NightBackdrop from './NightBackdrop';
 import Deferred from './home/Deferred';
 
 // Below the fold: each part is its own chunk, mounted when it nears the

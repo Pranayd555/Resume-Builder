@@ -190,7 +190,7 @@ const ForgotPassword = ({ isOpen, closeModal }) => {
           {status}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button onClick={closeModal}>Cancel</Button>
-            <Button type="submit" variant="primary" loading={isLoading}>Send code</Button>
+            <Button type="submit" variant="brand" loading={isLoading}>Send code</Button>
           </div>
         </form>
       ) : (
@@ -231,7 +231,7 @@ const ForgotPassword = ({ isOpen, closeModal }) => {
           {status}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button onClick={closeModal}>Cancel</Button>
-            <Button type="submit" variant="primary" loading={isLoading}>Reset password</Button>
+            <Button type="submit" variant="brand" loading={isLoading}>Reset password</Button>
           </div>
         </form>
       )}

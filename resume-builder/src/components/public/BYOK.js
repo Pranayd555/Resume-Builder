@@ -164,6 +164,7 @@ const BYOKGuide = () => {
 
   return (
     <InfoPage
+      eyebrow="AI tools"
       title="Use your own Gemini API key"
       intro="Plug in your own Gemini API key and use AI resume suggestions, ATS analysis and more without buying tokens. Google's free-tier limits apply."
       wide={false}
@@ -273,7 +274,7 @@ const BYOKGuide = () => {
             Go to your profile and paste your Gemini API key to start using AI without tokens.
           </p>
         </div>
-        <Button variant="primary" to="/profile" className="flex-shrink-0">
+        <Button variant="brand" to="/profile" className="flex-shrink-0">
           Go to profile
         </Button>
       </Card>

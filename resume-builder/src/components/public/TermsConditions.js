@@ -70,6 +70,7 @@ const TermsConditions = () => {
 
   return (
     <InfoPage
+      eyebrow="Legal"
       title="Terms and conditions"
       intro="Please read these terms carefully before using our service. They outline your rights, responsibilities, and our commitment to you."
       updated={LEGAL_LAST_UPDATED}

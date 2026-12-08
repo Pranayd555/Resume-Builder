@@ -85,6 +85,7 @@ const PrivacyPolicy = () => {
 
   return (
     <InfoPage
+      eyebrow="Legal"
       title="Privacy policy"
       intro="Your privacy is our priority. This policy explains how we collect, use, and protect your personal information when you use Presmistique - AI Resume Builder."
       updated={LEGAL_LAST_UPDATED}

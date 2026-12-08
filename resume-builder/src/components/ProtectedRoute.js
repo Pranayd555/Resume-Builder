@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import AuthLoader from './annimations/AuthLoader';
 import PublicHeader from './public/PublicHeader';
+import NightBackdrop from './public/NightBackdrop';
 import { Button } from './ui';
 
 // Role hierarchy and permissions
@@ -177,19 +178,21 @@ export const UnauthorizedPage = () => {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <PublicHeader />
-      <main id="main" className="flex flex-1 items-center justify-center px-4 py-16 sm:px-6">
-        <div className="w-full max-w-xl text-center">
-          <h1 className="font-display text-4xl font-semibold tracking-[-0.025em] text-ink sm:text-5xl">This page isn't available</h1>
-          <p className="mt-4 text-lg leading-relaxed text-ink-2">
+      <main id="main" className="relative flex flex-1 items-center justify-center overflow-hidden bg-night px-4 py-20 text-night-ink sm:px-6">
+        <NightBackdrop />
+        <div className="relative w-full max-w-xl text-center">
+          <p className="font-mono text-xs uppercase tracking-[0.16em] text-night-ink-2">403 · No access</p>
+          <h1 className="mt-4 text-4xl font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[3.25rem]">This page isn't available</h1>
+          <p className="mt-5 text-lg leading-relaxed text-night-ink-2">
             {requiredRole === ROLES.ADMIN
               ? 'This page is only for administrators.'
               : "Your account doesn't have access to this page."}
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button variant="primary" to={getDashboardRoute()} className="w-full sm:w-auto">
+            <Button variant="highlight" to={getDashboardRoute()} className="w-full sm:w-auto">
               Go to your dashboard
             </Button>
-            <Button onClick={() => window.history.back()} className="w-full sm:w-auto">
+            <Button variant="outline-night" onClick={() => window.history.back()} className="w-full sm:w-auto">
               Go back
             </Button>
           </div>
