@@ -2,24 +2,30 @@ import React, { useEffect, useRef } from 'react';
 import useReducedMotion from './useReducedMotion';
 
 // The background of a night section: a fine engineering grid (CSS, .night-grid)
-// with a water wave of light rolling horizontally across its intersections.
-// The crest is a gently curved line with smaller ripples trailing behind it;
-// dots at the crest are the largest and brightest, and they shrink and fade
-// the further they are from it.
+// whose intersections act like the bars of a music equalizer. Each column of
+// dots is a bar mirrored around a centre line; bar heights rise and fall like
+// music, with a wave flowing across the columns. Dots shrink and fade the
+// further they are from the centre line, so each bar tapers to its tip.
 //
 // Drawn on a canvas (about 700 dots on a desktop hero, cheap to draw), only
 // while the section is on screen and the tab is visible. Not drawn at all for
 // people who prefer reduced motion: the plain grid stays.
 
 const CELL = 44;          // must match .night-grid background-size
-const PERIOD_MS = 9000;   // one crest crossing the section
+const MAX_ROWS = 6;       // tallest bar, in dots above (and below) the centre line
 const BASE = [138, 164, 240];
 const PEAK = [236, 240, 247];
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
-// How lit a dot is, from its signed distance to the crest (d > 0: the crest has passed it).
-function intensity(d) {
-  if (d < 0) return Math.exp(d / 34); // sharp leading edge
-  return Math.exp(-d / 240) * (0.55 + 0.45 * Math.cos(d / 36)); // trailing ripples
+// Bar height (0..1) of column u (0..1 across the section) at time t (ms):
+// a wave flowing left to right, a faster shimmer, a slow swell like a change
+// of tune, and a little per-column bounce so neighbouring bars differ.
+function level(u, col, t) {
+  const flow = 0.5 + 0.5 * Math.sin(u * 7 - t / 650);
+  const shimmer = 0.5 + 0.5 * Math.sin(u * 19 + t / 410);
+  const swell = 0.65 + 0.35 * Math.sin(t / 1700 + u * 2.4);
+  const bounce = 0.5 + 0.5 * Math.sin(t / 230 + ((col * 2654435761) % 1000) / 159);
+  return clamp01((0.55 * flow + 0.25 * shimmer + 0.2 * bounce) * swell);
 }
 
 export default function NightBackdrop() {
@@ -51,26 +57,32 @@ export default function NightBackdrop() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
 
+    const dot = (x, y, r, alpha, mix, halo) => {
+      const c = BASE.map((v, k) => Math.round(v + (PEAK[k] - v) * mix));
+      if (halo > 0.05) {
+        ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${(0.14 * halo).toFixed(3)})`;
+        ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${alpha.toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    };
+
     const draw = (now) => {
       raf = 0;
       const t = now - start;
-      const travel = w + 700; // start off the left edge, leave off the right
-      const head = -350 + travel * ((t % PERIOD_MS) / PERIOD_MS);
+      const rows = Math.floor(h / CELL);
+      const mid = Math.round(rows / 2);
+      const maxRows = Math.max(1, Math.min(MAX_ROWS, mid - 1));
       ctx.clearRect(0, 0, w, h);
-      for (let y = 0; y <= h + 1; y += CELL) {
-        // The crest bends like a water wave and sways slowly.
-        const crest = head + 46 * Math.sin(y / 130 + t / 1400) + 18 * Math.sin(y / 47 - t / 900);
-        for (let x = 0; x <= w + 1; x += CELL) {
-          const i = intensity(crest - x);
-          const r = 0.7 + 2.4 * i;
-          const a = 0.1 + 0.85 * i;
-          const c = BASE.map((b, k) => Math.round(b + (PEAK[k] - b) * i));
-          if (i > 0.35) {
-            ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${(0.16 * i).toFixed(3)})`;
-            ctx.beginPath(); ctx.arc(x + 0.5, y + 0.5, r * 2.6, 0, Math.PI * 2); ctx.fill();
-          }
-          ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a.toFixed(3)})`;
-          ctx.beginPath(); ctx.arc(x + 0.5, y + 0.5, r, 0, Math.PI * 2); ctx.fill();
+      for (let x = 0, col = 0; x <= w + 1; x += CELL, col += 1) {
+        const bar = level(x / Math.max(w, 1), col, t) * (maxRows + 1);
+        for (let row = 0; row <= rows; row += 1) {
+          const k = Math.abs(row - mid); // distance from the centre line, in dots
+          const lit = k > maxRows ? 0 : clamp01(bar - k);
+          const near = 1 - (k / (maxRows + 1)) * 0.75; // further dots are smaller
+          const r = 0.6 + 2.5 * lit * near;
+          const alpha = 0.08 + 0.88 * lit * (0.35 + 0.65 * near);
+          dot(x + 0.5, row * CELL + 0.5, r, alpha, lit * near, lit * near);
         }
       }
       if (onScreen && !document.hidden) raf = requestAnimationFrame(draw);
