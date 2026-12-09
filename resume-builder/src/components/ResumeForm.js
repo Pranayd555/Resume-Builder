@@ -19,7 +19,7 @@ import { useFormScroll, useScrollToTop } from '../hooks/useAutoScroll';
 import { useAuth } from '../contexts/AuthContext';
 import CustomCKEditorComponent from './customCkeditor.js';
 import { ensureHtmlContent } from '../utils/htmlUtils';
-import AuthLoader from './annimations/AuthLoader';
+import LoadingScreen from './annimations/LoadingScreen';
 import AILoader from './annimations/AILoader';
 import CustomDatePicker from './DatePicker';
 import CustomDropdown from './CustomDropdown';
@@ -3104,7 +3104,7 @@ function ResumeForm() {
 
   if (loading && isEditMode) {
     return (
-      <AuthLoader
+      <LoadingScreen
         title="Loading your resume"
         subtitle="Getting your resume ready to edit."
       />

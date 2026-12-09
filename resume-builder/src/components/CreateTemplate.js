@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import AILoader from './annimations/AILoader';
-import ResumePreviewLoader from './annimations/ResumePreviewLoader';
 import { apiHelpers, resumeAPI } from '../services/api';
 import CustomCKEditorComponent from './customCkeditor';
 import { ArrowLeftIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
@@ -248,13 +247,13 @@ const CreateTemplate = () => {
 				/>
 			</Modal>
 
-			{/* PDF Generation Loader */}
-			{isGeneratingPDF && (
-				<ResumePreviewLoader
+			{/* PDF generation: blocks the page while the server builds the PDF */}
+			<Modal open={isGeneratingPDF} onClose={() => {}} dismissible={false} size="sm">
+				<AILoader
 					title="Generating your PDF"
-					subtitle={['Building the PDF from your template']}
+					subtitle="Building the PDF from your template. This can take a few seconds."
 				/>
-			)}
+			</Modal>
 		</div>
 	);
 };

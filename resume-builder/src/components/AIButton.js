@@ -14,6 +14,7 @@ import AIService, { plainTextLength } from "../services/aiService";
 import { useAuth } from "../contexts/AuthContext";
 import { safeHtml } from "../utils/htmlUtils";
 import { Button, Modal } from "./ui";
+import AILoader from "./annimations/AILoader";
 
 // "Improve with AI" under a rich-text field. The result is never written
 // straight into the field: it opens in a review dialog next to the current
@@ -38,6 +39,8 @@ const AIButton = ({
   isProMode = false,
   onAIContentChange = null,
   onAILoading = null,
+  // Show the wait dialog while AI runs. Off when the page shows its own.
+  showWaitDialog,
   isMobile = false,
   originalText = null,
   // Which resume field this editor holds (summary, workExperience, projects,
@@ -232,6 +235,14 @@ const AIButton = ({
           )}
         </p>
       )}
+
+      {/* AI request in progress */}
+      <Modal open={isLoading && (showWaitDialog ?? !onAILoading)} onClose={() => {}} dismissible={false} size="sm">
+        <AILoader
+          title="Improving your text"
+          subtitle="You'll see the suggestion before anything changes. This usually takes 10 to 30 seconds."
+        />
+      </Modal>
 
       <Modal
         open={!!suggestion}

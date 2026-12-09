@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { templateAPI, resumeAPI, apiHelpers } from '../services/api';
 import { toast } from 'react-toastify';
 import { ArrowLeftIcon, CheckIcon, DocumentTextIcon, PencilSquareIcon } from '@heroicons/react/24/outline';
-import AuthLoader from './annimations/AuthLoader';
+import LoadingScreen from './annimations/LoadingScreen';
 import { Badge, Button, PageHeader, Spinner } from './ui';
 
 const capitalize = (value) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : '');
@@ -124,7 +124,7 @@ function TemplateSelection() {
 
   if (loading) {
     return (
-      <AuthLoader
+      <LoadingScreen
         title="Loading templates"
         subtitle="Fetching the templates you can use."
       />

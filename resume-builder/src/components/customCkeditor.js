@@ -654,6 +654,7 @@ const CustomCKEditorComponent = ({
                         isProMode={isProMode}
                         onAIContentChange={onAIContentChange}
                         onAILoading={handleAILoading}
+                        showWaitDialog={!onAILoading}
                         originalText={originalText === value ? null : originalText}
                         aiField={aiField}
                         isMobile={isMobile}

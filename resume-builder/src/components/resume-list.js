@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import AuthLoader from './annimations/AuthLoader';
+import LoadingScreen from './annimations/LoadingScreen';
 import {
   PlusIcon,
   DocumentTextIcon,
@@ -609,9 +609,9 @@ function ResumeList() {
   // Loading state
   if (loading) {
     return (
-      <AuthLoader
-        title="Loading Resumes..."
-        subtitle="Please wait while we fetch your resumes."
+      <LoadingScreen
+        title="Loading your resumes"
+        subtitle="Getting your drafts and published resumes."
       />
     );
   }

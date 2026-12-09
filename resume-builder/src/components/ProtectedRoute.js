@@ -1,7 +1,7 @@
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import AuthLoader from './annimations/AuthLoader';
+import RouteLoader from './annimations/RouteLoader';
 import PublicHeader from './public/PublicHeader';
 import NightBackdrop from './public/NightBackdrop';
 import { Button } from './ui';
@@ -29,17 +29,9 @@ const ProtectedRoute = ({ children, requireAuth = true, requireRole = null, redi
   const { isAuthenticated, isLoading, user } = useAuth();
   const location = useLocation();
 
-  // FOR TESTING: Always show AuthLoader
-  const showLoader = false; // Set to false when done testing
-
-  // Show loading spinner while auth status is being determined
-  if (isLoading || showLoader) {
-    return (
-      <AuthLoader 
-        title="Authenticating..."
-        subtitle="Please wait while we verify your credentials."
-      />
-    );
+  // Quick sign-in check on page load: a plain spinner, not the wait animation
+  if (isLoading) {
+    return <RouteLoader label="Checking your sign-in" />;
   }
 
   // If auth is required and user is not authenticated, redirect to login
@@ -107,19 +99,7 @@ export const RoleProtectedRoute = ({
 
   // Show loading spinner while auth status is being determined
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="flex flex-col items-center space-y-4">
-          <div className="relative">
-            <div className="w-16 h-16 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-8 h-8 bg-blue-600 rounded-full animate-pulse"></div>
-            </div>
-          </div>
-          <p className="text-lg font-semibold text-gray-900 dark:text-white" role="status">Loading…</p>
-        </div>
-      </div>
-    );
+    return <RouteLoader label="Checking your sign-in" />;
   }
 
   // If not authenticated, redirect to login

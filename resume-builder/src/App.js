@@ -9,6 +9,7 @@ import { DarkModeProvider, useDarkMode } from './contexts/DarkModeContext';
 
 // Loaded up front: the shell and the landing page (what most visitors and crawlers open first)
 import Layout from './components/Layout';
+import RouteLoader from './components/annimations/RouteLoader';
 import AdminLayout from './components/admin/AdminLayout';
 import HomePage from './components/public/HomePage';
 import ProtectedRoute, { RoleProtectedRoute, UnauthorizedPage, ROLES } from './components/ProtectedRoute';
@@ -44,13 +45,6 @@ const ResumePreviewEnhanced = lazyWithRetry(() => import('./components/ResumePre
 const ErrorPage = lazyWithRetry(() => import('./components/annimations/ErrorPage'));
 const BYOKGuide = lazyWithRetry(() => import('./components/public/BYOK'));
 
-const PageFallback = () => (
-  <div className="min-h-screen flex items-center justify-center" role="status" aria-live="polite">
-    <div className="h-10 w-10 rounded-full border-4 border-blue-600 border-t-transparent animate-spin" />
-    <span className="sr-only">Loading…</span>
-  </div>
-);
-
 const AppContent = () => {
   const { isDarkMode } = useDarkMode();
   const { updateUser } = useAuth();
@@ -72,7 +66,7 @@ const AppContent = () => {
   return (
     <div className="App relative">
       <div className="relative z-10">
-        <Suspense fallback={<PageFallback />}>
+        <Suspense fallback={<RouteLoader />}>
           <RouterProvider router={router} />
         </Suspense>
         {/* Toast Notifications */}

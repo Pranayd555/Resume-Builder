@@ -7,7 +7,9 @@ import PDFViewer from './PDFViewer';
 import { AdjustmentsHorizontalIcon, ArrowLeftIcon, ArrowsRightLeftIcon, DocumentArrowDownIcon, DocumentTextIcon, PencilSquareIcon, ChartBarIcon } from '@heroicons/react/24/outline';
 import ATSScoreModal from './ATSScoreModal';
 import ATSSummary from './ATSSummary';
-import { Button, Modal, Spinner } from './ui';
+import { Button, Modal } from './ui';
+import LoadingScreen from './annimations/LoadingScreen';
+import WaitAnimation from './annimations/WaitAnimation';
 
 
 function ResumePreviewEnhanced() {
@@ -229,12 +231,7 @@ function ResumePreviewEnhanced() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas pt-16">
-        <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4 text-center" role="status">
-          <Spinner size="lg" className="text-ink-3" />
-          <p className="text-sm text-ink-2">Loading your resume</p>
-        </div>
-      </div>
+      <LoadingScreen title="Loading your resume" subtitle="Getting your preview ready." />
     );
   }
 
@@ -309,9 +306,10 @@ function ResumePreviewEnhanced() {
             className="order-2 min-w-0 overflow-hidden rounded-panel border border-line bg-surface shadow-card lg:order-1"
           >
             {pdfLoading ? (
-              <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 p-8 text-center" role="status">
-                <Spinner size="lg" className="text-ink-3" />
-                <p className="text-sm text-ink-2">Preparing the PDF preview</p>
+              <div className="flex min-h-[60vh] flex-col items-center justify-center p-8 text-center" role="status" aria-live="polite">
+                <WaitAnimation className="h-36 w-36 sm:h-44 sm:w-44" />
+                <p className="mt-2 font-semibold text-ink">Preparing the PDF preview</p>
+                <p className="mt-1 text-sm text-ink-2">This can take a few seconds.</p>
               </div>
             ) : pdfData ? (
               <PDFViewer

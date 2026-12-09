@@ -92,6 +92,13 @@ for "AI". Icon-only buttons need `aria-label`.
   globally in `index.css`.
 - Load below-the-fold homepage sections with `Deferred` + `lazyWithRetry`, and keep heavy
   libraries (lottie) out of the main bundle.
+- Two loaders, by what we are waiting for:
+  - **Server waits** use the animated figure (`annimations/WaitAnimation`, lazy Lottie). Use
+    `LoadingScreen` for a page's first data (resumes, a resume to edit or preview, templates,
+    analytics, signing in) and `AILoader` inside a dialog for AI requests and PDF builds. Give a
+    plain title and an honest time estimate.
+  - **Page changes** and the sign-in check use `RouteLoader`, a plain spinner with no copy.
+  - Small inline waits (a button, an avatar upload) keep `ui/Spinner`.
 
 ## Copy
 

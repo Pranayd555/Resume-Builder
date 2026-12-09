@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import AuthLoader from './annimations/AuthLoader';
+import LoadingScreen from './annimations/LoadingScreen';
 
 function AuthCallback() {
   const navigate = useNavigate();
@@ -55,7 +55,7 @@ function AuthCallback() {
 
   if (loading) {
     return (
-      <AuthLoader 
+      <LoadingScreen 
         title="Signing you in…"
         subtitle="This only takes a moment."
       />

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { analyticsAPI } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'react-toastify';
-import AuthLoader from './annimations/AuthLoader';
+import LoadingScreen from './annimations/LoadingScreen';
 import {
   ArrowLeftIcon,
   DocumentTextIcon,
@@ -122,7 +122,7 @@ function AnalyticsDashboard() {
 
   if (loading) {
     return (
-      <AuthLoader
+      <LoadingScreen
         title="Loading analytics"
         subtitle="Fetching your resume numbers."
       />
