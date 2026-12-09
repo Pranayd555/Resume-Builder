@@ -3,15 +3,17 @@ import { useNavigate } from 'react-router-dom';
 import { feedbackAPI, apiHelpers } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useRouteScrollToTop } from '../hooks/useAutoScroll';
-import { SUPPORT_EMAIL, PRODUCT_NAME } from '../constants/brand';
+import { SUPPORT_EMAIL, BRAND_NAME } from '../constants/brand';
 import { toast } from 'react-toastify';
 import {
-  ChevronLeftIcon,
+  ArrowLeftIcon,
   EnvelopeIcon,
   ClockIcon,
-  InformationCircleIcon,
-  UserIcon
+  StarIcon
 } from '@heroicons/react/24/outline';
+import { Button, Field, Input, PageHeader, Textarea } from './ui';
+
+const RATING_LABELS = { 1: 'Poor', 2: 'Fair', 3: 'Good', 4: 'Very good', 5: 'Excellent' };
 
 function Feedback() {
   const navigate = useNavigate();
@@ -21,7 +23,7 @@ function Feedback() {
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!isAuthenticated) {
-      toast.warning('Please login to submit feedback');
+      toast.warning('Log in to send feedback.');
       navigate('/login');
     }
   }, [isAuthenticated, navigate]);
@@ -62,7 +64,7 @@ function Feedback() {
     } catch (error) {
       console.error('Error submitting feedback:', error);
       const errorMessage = apiHelpers.formatError(error);
-      toast.error(`Failed to submit feedback: ${errorMessage}`);
+      toast.error(`Could not send your feedback: ${errorMessage}`);
     } finally {
       setIsSubmitting(false);
     }
@@ -72,156 +74,130 @@ function Feedback() {
     navigate('/dashboard');
   };
 
+  const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ');
+
   return (
-    <div className="min-h-screen pt-16">
-      <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="flex items-center mb-8">
-          <button
-            onClick={handleBack}
-            className="mr-4 text-gray-600 dark:text-gray-200 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+    <div className="min-h-screen bg-canvas pt-16">
+      <div className="mx-auto max-w-page px-4 py-8 sm:px-6 lg:py-10">
+        <button
+          type="button"
+          onClick={handleBack}
+          className="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-2 transition-colors duration-150 ease-out hover:text-ink"
+        >
+          <ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
+          Resumes
+        </button>
+
+        <PageHeader
+          eyebrow="Feedback"
+          title="Tell us what to fix"
+          description="Tell us what works and what does not. Your feedback decides what we fix and build next."
+        />
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {/* Feedback form */}
+          <section
+            aria-labelledby="feedback-form-title"
+            className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6 lg:col-span-2"
           >
-            <ChevronLeftIcon className="h-6 w-6" />
-          </button>
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Feedback</h1>
-            <p className="text-gray-600 dark:text-gray-200 mt-1">Tell us what works and what does not</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Contact Information */}
-          <div className="backdrop-blur-md bg-white/70 rounded-2xl shadow-xl border border-white/20 p-8 relative overflow-hidden">
-            {/* Background decoration */}
-            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-blue-100/30 to-purple-100/30 rounded-full -translate-y-16 translate-x-16"></div>
-            <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-green-100/30 to-blue-100/30 rounded-full translate-y-12 -translate-x-12"></div>
-
-            <div className="relative z-10">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-8 flex items-center">
-                <div className="w-8 h-1 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full mr-3"></div>
-                Get in Touch
-              </h2>
-              <p className="text-gray-600 mb-8 leading-relaxed">
-                Have questions or suggestions about {PRODUCT_NAME}? We'd love to hear from you.
-                Your feedback helps us improve the product for everyone.
+            <h2 id="feedback-form-title" className="text-lg font-semibold text-ink">Share your feedback</h2>
+            {(fullName || user?.email) && (
+              <p className="mt-1 text-sm text-ink-2">
+                Sending as <span className="font-medium text-ink">{fullName || user?.email}</span>
+                {fullName && user?.email && <span className="text-ink-3"> ({user.email})</span>}
               </p>
+            )}
 
-              <div className="space-y-6">
-                <div className="group p-4 rounded-xl bg-gradient-to-r from-blue-50/50 to-blue-100/30 border border-blue-200/30 hover:from-blue-100/70 hover:to-blue-200/50 transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
-                      <EnvelopeIcon className="w-7 h-7 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-bold text-gray-900 text-lg group-hover:text-blue-700 transition-colors">Email Support</p>
-                      <p className="text-gray-600 group-hover:text-gray-800 transition-colors">{SUPPORT_EMAIL}</p>
-                      <p className="text-sm text-gray-500 mt-1">We respond within 48 hours</p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="group p-4 rounded-xl bg-gradient-to-r from-green-50/50 to-green-100/30 border border-green-200/30 hover:from-green-100/70 hover:to-green-200/50 transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 bg-gradient-to-br from-green-500 to-green-600 rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-xl group-hover:scale-110 transition-all duration-300">
-                      <ClockIcon className="w-7 h-7 text-white" />
-                    </div>
-                    <div className="flex-1">
-                      <p className="font-bold text-gray-900 text-lg group-hover:text-green-700 transition-colors">Business Hours</p>
-                      <p className="text-gray-600 group-hover:text-gray-800 transition-colors">Monday - Friday: 9 AM - 6 PM IST</p>
-                      <p className="text-sm text-gray-500 mt-1">When our team is available to respond</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Additional info section */}
-              <div className="mt-8 p-4 bg-gradient-to-r from-gray-50/50 to-gray-100/30 rounded-xl border border-gray-200/30">
-                <div className="flex items-center gap-3 mb-2">
-                  <div className="w-6 h-6 bg-gradient-to-br from-orange-400 to-orange-500 rounded-full flex items-center justify-center">
-                    <InformationCircleIcon className="w-4 h-4 text-white" />
-                  </div>
-                  <p className="font-semibold text-gray-900">Response Time</p>
-                </div>
-                <p className="text-sm text-gray-600 leading-relaxed">
-                  We reply to every message within 48 hours on business days. Your feedback decides
-                  what we fix and build next.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Feedback Form */}
-          <div className="backdrop-blur-md bg-white/70 rounded-2xl shadow-xl border border-white/20 p-8">
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-6">Share Your Feedback</h2>
-
-            {/* User Info Display */}
-            <div className="mb-6 p-4 bg-gradient-to-r from-indigo-50/50 to-indigo-100/30 rounded-lg border border-indigo-200/30">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-full flex items-center justify-center">
-                  <UserIcon className="w-5 h-5 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm text-gray-600 dark:text-gray-700">Submitting as:</p>
-                  <p className="font-semibold text-gray-900 dark:text-gray-800">{user?.firstName} {user?.lastName}</p>
-                  <p className="text-sm text-gray-600 dark:text-gray-700">{user?.email}</p>
-                </div>
-              </div>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-900 mb-2">Subject</label>
-                <input
+            <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+              <Field label="Subject" required>
+                <Input
                   type="text"
                   value={feedback.subject}
                   onChange={(e) => handleInputChange('subject', e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm text-gray-900 dark:text-gray-900"
-                  required
+                  placeholder="For example: PDF download is slow"
                 />
-              </div>
+              </Field>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-900 mb-2">Rating</label>
-                <div className="flex items-center gap-2">
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => handleInputChange('rating', star)}
-                      className={`text-3xl transition-all duration-200 hover:scale-110 ${star <= feedback.rating ? 'text-yellow-400' : 'text-gray-300'
-                        }`}
-                    >
-                      ★
-                    </button>
-                  ))}
-                  <span className="text-sm text-gray-600 ml-3 font-medium">{feedback.rating}/5</span>
+              <fieldset>
+                <legend className="mb-1.5 block text-sm font-medium text-ink">Rating</legend>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const filled = star <= feedback.rating;
+                    return (
+                      <label key={star} className="cursor-pointer rounded-control p-1 transition-colors duration-150 ease-out hover:bg-raised has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+                        <input
+                          type="radio"
+                          name="feedback-rating"
+                          value={star}
+                          checked={feedback.rating === star}
+                          onChange={(e) => handleInputChange('rating', Number(e.target.value))}
+                          className="sr-only"
+                        />
+                        <span className="sr-only">{star} of 5, {RATING_LABELS[star]}</span>
+                        <StarIcon
+                          aria-hidden="true"
+                          className={`h-7 w-7 transition-colors duration-150 ease-out ${filled ? 'fill-current text-ink' : 'text-ink-3'}`}
+                        />
+                      </label>
+                    );
+                  })}
+                  <span className="ml-2 text-sm text-ink-2">
+                    <span className="font-mono tabular-nums">{feedback.rating}/5</span>
+                    <span className="text-ink-3"> · {RATING_LABELS[feedback.rating]}</span>
+                  </span>
                 </div>
-              </div>
+              </fieldset>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-900 mb-2">Message</label>
-                <textarea
+              <Field label="Message" required>
+                <Textarea
                   value={feedback.message}
                   onChange={(e) => handleInputChange('message', e.target.value)}
-                  rows={4}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm resize-none text-gray-900 dark:text-gray-900 placeholder-gray-500 dark:placeholder-gray-500"
+                  rows={6}
+                  className="resize-y"
                   placeholder="What happened, and what did you expect?"
-                  required
                 />
-              </div>
+              </Field>
 
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className={`w-full py-4 px-6 rounded-lg text-white font-semibold transition-all duration-200 shadow-lg hover:shadow-xl ${isSubmitting
-                  ? 'bg-gray-400 cursor-not-allowed'
-                  : 'bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 transform hover:scale-105'
-                  }`}
-              >
-                {isSubmitting ? 'Sending...' : 'Share Feedback'}
-              </button>
+              <div className="flex justify-end">
+                <Button type="submit" variant="brand" size="lg" loading={isSubmitting} className="w-full sm:w-auto">
+                  {isSubmitting ? 'Sending' : 'Send feedback'}
+                </Button>
+              </div>
             </form>
-          </div>
+          </section>
+
+          {/* Contact information */}
+          <aside aria-labelledby="feedback-contact-title" className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6">
+            <h2 id="feedback-contact-title" className="text-lg font-semibold text-ink">Other ways to reach us</h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-2">
+              Questions or ideas about {BRAND_NAME}? Write to us. We reply to every message.
+            </p>
+
+            <dl className="mt-6 space-y-5 text-sm">
+              <div className="flex gap-3">
+                <dt className="shrink-0 pt-0.5">
+                  <EnvelopeIcon className="h-5 w-5 text-ink-3" aria-hidden="true" />
+                  <span className="sr-only">Email</span>
+                </dt>
+                <dd className="min-w-0">
+                  <a href={`mailto:${SUPPORT_EMAIL}`} className="break-all font-medium text-accent underline-offset-4 hover:text-accent-hover hover:underline">
+                    {SUPPORT_EMAIL}
+                  </a>
+                  <p className="mt-0.5 text-ink-3">We reply within 48 hours on business days.</p>
+                </dd>
+              </div>
+              <div className="flex gap-3">
+                <dt className="shrink-0 pt-0.5">
+                  <ClockIcon className="h-5 w-5 text-ink-3" aria-hidden="true" />
+                  <span className="sr-only">Business hours</span>
+                </dt>
+                <dd>
+                  <p className="font-medium text-ink">Monday to Friday, 9 AM to 6 PM IST</p>
+                  <p className="mt-0.5 text-ink-3">When our team is available to respond.</p>
+                </dd>
+              </div>
+            </dl>
+          </aside>
         </div>
       </div>
     </div>

@@ -14,12 +14,12 @@ const AILoader = ({
   >
     <span
       aria-hidden="true"
-      className={`${compact ? 'h-6 w-6 mb-3' : 'h-8 w-8 mb-4'} rounded-full border-2 border-gray-300 border-t-blue-700 dark:border-gray-600 dark:border-t-blue-400 animate-spin motion-reduce:animate-none`}
+      className={`${compact ? 'h-6 w-6 mb-3' : 'h-8 w-8 mb-4'} rounded-full border-2 border-line-strong border-t-accent animate-spin motion-reduce:animate-none`}
     />
-    <h2 className={`font-semibold text-gray-900 dark:text-gray-100 mb-1 ${compact ? 'text-base' : 'text-lg'}`}>
+    <h2 className={`font-semibold text-ink mb-1 ${compact ? 'text-base' : 'text-lg'}`}>
       {title}
     </h2>
-    <p className={`text-gray-600 dark:text-gray-400 ${compact ? 'text-xs max-w-xs' : 'text-sm max-w-sm'}`}>
+    <p className={`text-ink-2 ${compact ? 'text-xs max-w-xs' : 'text-sm max-w-sm'}`}>
       {subtitle}
     </p>
   </div>

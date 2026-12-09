@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { authAPI } from '../services/api';
-import { 
-  CheckCircleIcon, 
+import {
+  CheckCircleIcon,
   ExclamationTriangleIcon,
-  ArrowPathIcon,
   ClockIcon
 } from '@heroicons/react/24/outline';
+import { Button, Modal, cx } from './ui';
 
 function EmailVerification({ 
   isOpen = true,
@@ -20,6 +20,8 @@ function EmailVerification({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  // Separate from success, which means the email is verified.
+  const [codeResent, setCodeResent] = useState(false);
   const [timeLeft, setTimeLeft] = useState(60); // 60 seconds
   const [canResend, setCanResend] = useState(false);
   const [isResending, setIsResending] = useState(false);
@@ -154,8 +156,8 @@ function EmailVerification({
         setOtp(['', '', '', '', '', '']);
         inputRefs.current[0]?.focus();
         // Show success message briefly
-        setSuccess(true);
-        setTimeout(() => setSuccess(false), 2000);
+        setCodeResent(true);
+        setTimeout(() => setCodeResent(false), 4000);
       } else {
         setError(response.error || 'Failed to resend verification code');
       }
@@ -171,74 +173,78 @@ function EmailVerification({
 
   if (success && !isLoading) {
     return (
-      <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-        <div className="absolute inset-0 backdrop-blur-sm"></div>
-        <div className="relative bg-white rounded-2xl p-4 sm:p-6 w-full max-w-sm sm:max-w-md mx-2 sm:mx-0 max-h-[90vh] overflow-y-auto">
-          <div className="text-center py-8">
-            <CheckCircleIcon className="w-16 h-16 text-green-500 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">
-              Email verified
-            </h3>
-            <p className="text-gray-600">
-              {type === 'registration' 
-                ? 'Your account is now active. Redirecting...' 
-                : type === 'profile-verification'
-                ? 'Your email is verified.'
-                : 'Your email has been updated and verified.'
-              }
-            </p>
-          </div>
+      <Modal open onClose={onClose} dismissible={false} size="sm">
+        <div className="py-6 text-center" role="status">
+          <CheckCircleIcon className="mx-auto h-10 w-10 text-success" aria-hidden="true" />
+          <h2 className="mt-3 text-lg font-semibold text-ink">
+            Email verified
+          </h2>
+          <p className="mt-1 text-sm text-ink-2">
+            {type === 'registration'
+              ? 'Your account is now active.'
+              : type === 'profile-verification'
+              ? 'Your email is verified.'
+              : 'Your email has been updated and verified.'
+            }
+          </p>
         </div>
-      </div>
+      </Modal>
     );
   }
 
+  const otpComplete = otp.join('').length === 6;
+
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
-      <div className="absolute inset-0 backdrop-blur-sm"></div>
-      <div className="relative bg-white rounded-2xl p-4 sm:p-6 w-full max-w-sm sm:max-w-md mx-2 sm:mx-0 max-h-[90vh] overflow-y-auto">
-        <div className="max-w-md mx-auto">
-      <div className="text-center mb-6 sm:mb-8">
-        <div className="w-12 h-12 sm:w-16 sm:h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4">
-          <svg className="w-6 h-6 sm:w-8 sm:h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-          </svg>
-        </div>
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">
-          Verify Your Email
-        </h2>
-        <p className="text-sm sm:text-base text-gray-600">
-          We've sent a 6-digit verification code to
-        </p>
-        <p className="font-semibold text-gray-900 text-sm sm:text-base break-all">{email}</p>
-      </div>
+    <Modal
+      open
+      onClose={onClose}
+      dismissible={false}
+      title="Verify your email"
+      size="md"
+      footer={(
+        <>
+          {showSkip && (
+            <Button variant="ghost" onClick={onSkip}>
+              Skip for now
+            </Button>
+          )}
+          <Button
+            variant="brand"
+            onClick={() => handleVerifyOtp()}
+            disabled={!otpComplete}
+            loading={isLoading}
+          >
+            {isLoading ? 'Verifying' : 'Verify email'}
+          </Button>
+        </>
+      )}
+    >
+      <p className="text-sm text-ink-2">
+        We sent a 6-digit code to <span className="font-medium text-ink break-all">{email}</span>.
+      </p>
 
       {/* Error Message */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
-          <div className="flex items-center">
-            <ExclamationTriangleIcon className="w-5 h-5 text-red-600 mr-2" />
-            <span className="text-red-800 text-sm">{error}</span>
-          </div>
+        <div className="mt-4 flex items-start gap-2 rounded-control bg-danger-soft px-3 py-2.5 text-sm text-danger" role="alert">
+          <ExclamationTriangleIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </div>
       )}
 
       {/* Success Message (for resend) */}
-      {success && (
-        <div className="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
-          <div className="flex items-center">
-            <CheckCircleIcon className="w-5 h-5 text-green-600 mr-2" />
-            <span className="text-green-800 text-sm">We sent a new code.</span>
-          </div>
+      {codeResent && (
+        <div className="mt-4 flex items-start gap-2 rounded-control bg-success-soft px-3 py-2.5 text-sm text-success" role="status">
+          <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>We sent a new code.</span>
         </div>
       )}
 
       {/* OTP Input */}
-      <div className="mb-6">
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-600 mb-3 text-center">
-          Enter verification code
-        </label>
-        <div className="flex justify-center space-x-2 sm:space-x-3">
+      <div className="mt-6" role="group" aria-labelledby="email-otp-label">
+        <p id="email-otp-label" className="mb-3 text-center text-sm font-medium text-ink">
+          Verification code
+        </p>
+        <div className="flex justify-center gap-2 sm:gap-3">
           {otp.map((digit, index) => (
             <input
               key={index}
@@ -250,9 +256,14 @@ function EmailVerification({
               onChange={(e) => handleOtpChange(index, e.target.value)}
               onKeyDown={(e) => handleKeyDown(index, e)}
               onPaste={handlePaste}
-              className={`w-10 h-10 sm:w-12 sm:h-12 text-center text-lg sm:text-xl font-semibold border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors ${
-                error ? 'border-red-300' : 'border-gray-300'
-              }`}
+              aria-label={`Digit ${index + 1} of 6`}
+              aria-invalid={error ? true : undefined}
+              className={cx(
+                'h-11 w-10 rounded-control border bg-surface text-center font-mono text-lg font-medium tabular-nums text-ink shadow-card sm:h-12 sm:w-12 sm:text-xl',
+                'transition-colors duration-150 ease-out focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25',
+                'disabled:bg-raised disabled:text-ink-3',
+                error ? 'border-danger' : 'border-line-strong'
+              )}
               disabled={isLoading}
             />
           ))}
@@ -260,66 +271,27 @@ function EmailVerification({
       </div>
 
       {/* Timer and Resend */}
-      <div className="text-center mb-6">
+      <div className="mt-5 flex justify-center">
         {!canResend ? (
-          <div className="flex items-center justify-center text-gray-600">
-            <ClockIcon className="w-4 h-4 mr-2" />
-            <span className="text-sm">
-              Resend code in {formatTime(timeLeft)}
+          <p className="flex items-center gap-1.5 text-sm text-ink-3">
+            <ClockIcon className="h-4 w-4" aria-hidden="true" />
+            <span>
+              Resend code in <span className="font-mono tabular-nums">{formatTime(timeLeft)}</span>
             </span>
-          </div>
+          </p>
         ) : (
-          <button
+          <Button
+            variant="link"
+            className="text-sm"
             onClick={handleResendOtp}
             disabled={isResending}
-            className="text-blue-600 hover:text-blue-700 text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed flex items-center mx-auto"
+            loading={isResending}
           >
-            {isResending ? (
-              <>
-                <ArrowPathIcon className="w-4 h-4 mr-2 animate-spin" />
-                Sending...
-              </>
-            ) : (
-              'Resend verification code'
-            )}
-          </button>
+            {isResending ? 'Sending' : 'Send a new code'}
+          </Button>
         )}
       </div>
-
-      {/* Verify Button */}
-      <button
-        onClick={() => handleVerifyOtp()}
-        disabled={isLoading || otp.join('').length !== 6}
-        className={`w-full py-3 sm:py-4 px-4 rounded-xl font-semibold text-sm sm:text-base transition-all duration-200 ${
-          isLoading || otp.join('').length !== 6
-            ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-            : 'bg-gradient-to-r from-blue-600 to-purple-600 text-white hover:from-blue-700 hover:to-purple-700 shadow-lg hover:shadow-xl transform hover:scale-105'
-        }`}
-      >
-        {isLoading ? (
-          <div className="flex items-center justify-center">
-            <div className="animate-spin rounded-full h-4 w-4 sm:h-5 sm:w-5 border-b-2 border-white mr-2"></div>
-            Verifying...
-          </div>
-        ) : (
-          'Verify Email'
-        )}
-      </button>
-
-      {/* Skip Option */}
-      {showSkip && (
-        <div className="text-center mt-4">
-          <button
-            onClick={onSkip}
-            className="text-green-500 hover:text-green-700 dark:text-green-500 text-sm"
-          >
-            Skip for now
-          </button>
-        </div>
-      )}
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 }
 

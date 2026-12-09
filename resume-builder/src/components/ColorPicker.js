@@ -63,10 +63,10 @@ const ColorPicker = ({
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           disabled={disabled}
-          className="flex items-center space-x-2 px-2 py-1 border border-gray-300 rounded text-sm hover:border-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="flex items-center space-x-2 px-2 py-1 border border-line-strong rounded-control bg-surface text-sm hover:border-ink-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
             <div 
-              className="w-4 h-4 rounded border border-gray-300"
+              className="w-4 h-4 rounded border border-line-strong"
               style={{ 
                 backgroundColor: value || 'transparent',
                 backgroundImage: value ? 'none' : 'linear-gradient(45deg, #f3f4f6 25%, transparent 25%), linear-gradient(-45deg, #f3f4f6 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f3f4f6 75%), linear-gradient(-45deg, transparent 75%, #f3f4f6 75%)',
@@ -74,7 +74,7 @@ const ColorPicker = ({
                 backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0px'
               }}
             />
-            <span className="text-gray-700">{getColorName(value)}</span>
+            <span className="text-ink-2">{getColorName(value)}</span>
         </button>
 
         {isOpen && (
@@ -110,7 +110,7 @@ const ColorPicker = ({
                 type="button"
                 onClick={handleApply}
                 disabled={disabled}
-                className="flex-1 px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                className="flex-1 px-3 py-2 text-sm font-medium bg-accent text-accent-fg rounded-control hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
               >
                 Apply
               </button>
@@ -118,7 +118,7 @@ const ColorPicker = ({
                 type="button"
                 onClick={handleReset}
                 disabled={disabled}
-                className="flex-1 px-3 py-2 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 transition-colors"
+                className="flex-1 px-3 py-2 text-sm font-medium bg-raised text-ink rounded-control hover:bg-line focus:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
               >
                 Reset
               </button>
@@ -132,7 +132,7 @@ const ColorPicker = ({
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
       {label && (
-        <label className="text-sm font-medium text-gray-700 mb-1 block">
+        <label className="text-sm font-medium text-ink-2 mb-1 block">
           {label}
         </label>
       )}
@@ -143,14 +143,14 @@ const ColorPicker = ({
           onClick={() => setIsOpen(!isOpen)}
           disabled={disabled}
           className={`
-            w-full flex items-center justify-between px-3 py-2 border border-gray-300 rounded-md
-            bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
-            ${disabled ? 'bg-gray-50 text-gray-400 cursor-not-allowed' : 'hover:border-gray-400'}
+            w-full flex items-center justify-between px-3 py-2 border border-line-strong rounded-control
+            bg-surface text-sm text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent
+            ${disabled ? 'bg-raised text-ink-3 cursor-not-allowed' : 'hover:border-ink-3'}
           `}
         >
           <div className="flex items-center space-x-2">
             <div 
-              className="w-4 h-4 rounded border border-gray-300"
+              className="w-4 h-4 rounded border border-line-strong"
               style={{ 
                 backgroundColor: value || 'transparent',
                 backgroundImage: value ? 'none' : 'linear-gradient(45deg, #f3f4f6 25%, transparent 25%), linear-gradient(-45deg, #f3f4f6 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f3f4f6 75%), linear-gradient(-45deg, transparent 75%, #f3f4f6 75%)',
@@ -158,11 +158,11 @@ const ColorPicker = ({
                 backgroundPosition: '0 0, 0 4px, 4px -4px, -4px 0px'
               }}
             />
-            <span className="text-gray-900">
+            <span className="text-ink">
               {getColorName(value)}
             </span>
           </div>
-          <SwatchIcon className="w-4 h-4 text-gray-400" />
+          <SwatchIcon className="w-4 h-4 text-ink-3" />
         </button>
 
         {isOpen && (
@@ -198,7 +198,7 @@ const ColorPicker = ({
                 type="button"
                 onClick={handleApply}
                 disabled={disabled}
-                className="flex-1 px-3 py-2 text-sm font-medium bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                className="flex-1 px-3 py-2 text-sm font-medium bg-accent text-accent-fg rounded-control hover:bg-accent-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
               >
                 Apply
               </button>
@@ -206,7 +206,7 @@ const ColorPicker = ({
                 type="button"
                 onClick={handleReset}
                 disabled={disabled}
-                className="flex-1 px-3 py-2 text-sm font-medium bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 transition-colors"
+                className="flex-1 px-3 py-2 text-sm font-medium bg-raised text-ink rounded-control hover:bg-line focus:outline-none focus-visible:ring-2 focus-visible:ring-accent transition-colors"
               >
                 Reset
               </button>

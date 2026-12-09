@@ -126,6 +126,15 @@ import { Button, Card, Field, Input, Modal, PageHeader, StatCard, Badge } from '
 - `Field` wires `<label for>`, hint and error (`aria-describedby`, `aria-invalid`) to its single child.
 - `Modal` handles Escape, backdrop click, focus trap and focus return. Footer buttons wrap; with three buttons use `size="md"` or larger.
 
+### Signed-in pages
+
+Profile, Buy tokens, Analytics, Preview, Templates and Feedback are paper pages with no night
+band (the dashboard is the only signed-in page with one). Each starts with a ghost "Resumes" back
+button and `PageHeader` with a mono `eyebrow` ("Account", "AI tokens", "Insights") and a
+sentence-case title. Content sits in `bg-surface border border-line rounded-panel` cards. Numbers
+(tokens, prices, scores) are mono; the recommended token pack gets a highlighter border and label.
+The resume sheet and template thumbnails stay white in both themes because they show paper.
+
 ### Resume editor
 
 - `ResumeForm.js` is a paper page with no night band: a top bar (back to Resumes, "Saved hh:mm",

@@ -4,18 +4,70 @@ import { analyticsAPI } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'react-toastify';
 import AuthLoader from './annimations/AuthLoader';
-import { 
-  EyeIcon, 
-  DocumentArrowDownIcon, 
+import {
+  ArrowLeftIcon,
   DocumentTextIcon,
-  SparklesIcon,
   ChartBarIcon,
   ChevronDownIcon,
-  ChevronUpIcon,
   CreditCardIcon
 } from '@heroicons/react/24/outline';
 import PaymentHistory from './PaymentHistory';
+import { Badge, Button, PageHeader, cx } from './ui';
 
+// A row of numbers in one bordered strip, like the dashboard's stats.
+function StatStrip({ stats, columns }) {
+  return (
+    <dl className={cx('grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line shadow-card', columns)}>
+      {stats.map((s) => (
+        <div key={s.label} className="bg-surface px-4 py-4 sm:px-5">
+          <dt className="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">{s.label}</dt>
+          <dd className="mt-1 flex items-center gap-2 text-2xl font-semibold tabular-nums tracking-tight text-ink">
+            {s.dot && <span className="h-2 w-2 rounded-full bg-highlight ring-2 ring-highlight/30" aria-hidden="true" />}
+            {s.value}
+          </dd>
+          {s.hint && <dd className="mt-1 text-xs tabular-nums text-ink-3">{s.hint}</dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+// A card whose body opens and closes from its header button.
+function Section({ id, icon: Icon, title, badge, open, onToggle, children }) {
+  return (
+    <section className="rounded-card border border-line bg-surface shadow-card" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`}>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          aria-controls={`${id}-panel`}
+          className={cx(
+            'flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors duration-150 ease-out hover:bg-raised sm:px-6',
+            open ? 'rounded-t-card border-b border-line' : 'rounded-card'
+          )}
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <Icon className="h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />
+            <span className="text-lg font-semibold text-ink">{title}</span>
+            {badge}
+          </span>
+          <ChevronDownIcon
+            className={cx('h-5 w-5 shrink-0 text-ink-3 transition-transform duration-150 ease-out', open && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </button>
+      </h2>
+      {open && (
+        <div id={`${id}-panel`} className="p-5 sm:p-6">
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
+const th = 'px-4 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-ink-3';
 
 function AnalyticsDashboard() {
   // Same balance as the header (AuthContext); /analytics/summary also refreshes it.
@@ -26,32 +78,23 @@ function AnalyticsDashboard() {
   const [isTemplatesAccordionOpen, setIsTemplatesAccordionOpen] = useState(false);
   const [isPaymentHistoryAccordionOpen, setIsPaymentHistoryAccordionOpen] = useState(false);
 
-  // Custom scrollbar styles
+  // Thin scrollbars for the scrolling lists, in token colours so they follow the theme
   const scrollbarStyles = `
     .payment-scrollbar::-webkit-scrollbar {
       width: 8px;
     }
     .payment-scrollbar::-webkit-scrollbar-track {
-      background: #f3f4f6;
-      border-radius: 4px;
+      background: transparent;
     }
     .payment-scrollbar::-webkit-scrollbar-thumb {
-      background: #d1d5db;
+      background: rgb(var(--c-line-strong));
       border-radius: 4px;
     }
     .payment-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: #9ca3af;
-    }
-    .dark .payment-scrollbar::-webkit-scrollbar-track {
-      background: #fed7aa;
-    }
-    .dark .payment-scrollbar::-webkit-scrollbar-thumb {
-      background: #fb923c;
-    }
-    .dark .payment-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: #f97316;
+      background: rgb(var(--c-ink-3));
     }
   `;
+  const scrollbarStyle = { scrollbarWidth: 'thin', scrollbarColor: 'rgb(var(--c-line-strong)) transparent' };
 
   useEffect(() => {
     fetchAnalytics();
@@ -64,14 +107,14 @@ function AnalyticsDashboard() {
   const fetchAnalytics = async () => {
     try {
       setLoading(true);
-      
+
       const response = await analyticsAPI.getAnalyticsSummary();
       if (response.success) {
         setAnalytics(response.data);
       }
     } catch (error) {
       console.error('Failed to fetch analytics:', error);
-      toast.error('Failed to load analytics data');
+      toast.error('Could not load your analytics');
     } finally {
       setLoading(false);
     }
@@ -79,21 +122,35 @@ function AnalyticsDashboard() {
 
   if (loading) {
     return (
-      <AuthLoader 
-        title="Loading Analytics..."
-        subtitle="Please wait while we fetch your analytics data."
+      <AuthLoader
+        title="Loading analytics"
+        subtitle="Fetching your resume numbers."
       />
     );
   }
 
+  const header = (
+    <>
+      <Button variant="ghost" size="sm" icon={ArrowLeftIcon} onClick={handleBack} className="-ml-2 mb-4">
+        Resumes
+      </Button>
+      <PageHeader
+        eyebrow="Insights"
+        title="Analytics"
+        description="How often your resumes are viewed and downloaded, and how many AI tokens you have."
+      />
+    </>
+  );
+
   if (!analytics) {
     return (
-      <div className="min-h-screen pt-16">
-        <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-          <div className="text-center">
-            <ChartBarIcon className="mx-auto h-12 w-12 text-gray-400 dark:text-gray-500" />
-            <h3 className="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">No analytics data</h3>
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Start creating resumes to see your analytics.</p>
+      <div className="min-h-screen bg-canvas pt-16">
+        <div className="mx-auto max-w-page px-4 py-8 sm:px-6 lg:py-10">
+          {header}
+          <div className="rounded-card border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
+            <ChartBarIcon className="mx-auto h-8 w-8 text-ink-3" aria-hidden="true" />
+            <h2 className="mt-3 text-sm font-medium text-ink">No analytics data</h2>
+            <p className="mt-1 text-sm text-ink-2">Start creating resumes to see your analytics.</p>
           </div>
         </div>
       </div>
@@ -104,249 +161,90 @@ function AnalyticsDashboard() {
   const resumes = analytics?.resumes || { total: 0, totalViews: 0, totalDownloads: 0, averageViews: 0, averageDownloads: 0 };
   const templates = analytics?.templates || { totalUsed: 0, templates: [] };
 
+  const mainStats = [
+    { label: 'Resumes', value: resumes.total, hint: `${resumes.averageViews} avg views per resume` },
+    { label: 'Total views', value: resumes.totalViews, hint: `${resumes.averageViews} avg per resume` },
+    { label: 'Downloads', value: resumes.totalDownloads, hint: `${resumes.averageDownloads} avg per resume` },
+    { label: 'AI tokens', value: balance.total, hint: `${balance.purchased} purchased + ${balance.bonus} bonus`, dot: true }
+  ];
+  const usageStats = [
+    {
+      label: 'Download rate',
+      value: `${resumes.totalViews > 0 ? Math.round((resumes.totalDownloads / resumes.totalViews) * 100) : 0}%`,
+      hint: 'Downloads per view'
+    },
+    { label: 'Templates used', value: templates.totalUsed, hint: `${templates.templates.length} unique templates` },
+    { label: 'Purchased tokens left', value: balance.purchased, hint: 'Not counting bonus tokens' }
+  ];
+
   return (
-    <div className="min-h-screen pt-16">
+    <div className="min-h-screen bg-canvas pt-16">
       <style dangerouslySetInnerHTML={{ __html: scrollbarStyles }} />
-      <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="mb-8">
-          <div className="flex items-center">
-            <button
-              onClick={handleBack}
-              className="mr-4 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 transition-colors group"
-            >
-              <svg className="w-5 h-5 sm:w-6 sm:h-6 transform group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Analytics Dashboard</h1>
-              <p className="mt-2 text-gray-600 dark:text-gray-400">Track your resume performance and usage</p>
-            </div>
-          </div>
+      <div className="mx-auto max-w-page px-4 py-8 sm:px-6 lg:py-10">
+        {header}
+
+        <div className="space-y-4">
+          <StatStrip stats={mainStats} columns="lg:grid-cols-4" />
+          <StatStrip stats={usageStats} columns="sm:grid-cols-3 [&>div:last-child]:col-span-2 sm:[&>div:last-child]:col-span-1" />
         </div>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {/* Total Resumes */}
-          <div className="bg-white/80 dark:bg-orange-50/95 backdrop-blur-sm p-6 rounded-lg shadow border border-gray-200 dark:border-orange-200/30">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <DocumentTextIcon className="h-8 w-8 text-blue-600" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">Total Resumes</p>
-                <p className="text-2xl font-bold text-gray-900">{resumes.total}</p>
-                <p className="text-xs text-gray-500">
-                  {resumes.averageViews} avg views per resume
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Total Views */}
-          <div className="bg-white/80 dark:bg-orange-50/95 backdrop-blur-sm p-6 rounded-lg shadow border border-gray-200 dark:border-orange-200/30">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <EyeIcon className="h-8 w-8 text-green-600" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">Total Views</p>
-                <p className="text-2xl font-bold text-gray-900">{resumes.totalViews}</p>
-                <p className="text-xs text-gray-500">
-                  {resumes.averageViews} avg per resume
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Total Downloads */}
-          <div className="bg-white/80 dark:bg-orange-50/95 backdrop-blur-sm p-6 rounded-lg shadow border border-gray-200 dark:border-orange-200/30">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <DocumentArrowDownIcon className="h-8 w-8 text-purple-600" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">Total Downloads</p>
-                <p className="text-2xl font-bold text-gray-900">{resumes.totalDownloads}</p>
-                <p className="text-xs text-gray-500">
-                  {resumes.averageDownloads} avg per resume
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Token Balance */}
-          <div className="bg-white/80 dark:bg-orange-50/95 backdrop-blur-sm p-6 rounded-lg shadow border border-gray-200 dark:border-orange-200/30">
-            <div className="flex items-center">
-              <div className="flex-shrink-0">
-                <SparklesIcon className="h-8 w-8 text-orange-600" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium text-gray-500">Token Balance</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {balance.total}
-                </p>
-                <p className="text-xs text-gray-500">
-                  {balance.purchased} purchased + {balance.bonus} bonus
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Performance Metrics */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          {/* Engagement Rate */}
-          <div className="bg-white/80 dark:bg-orange-50/95 backdrop-blur-sm p-6 rounded-lg shadow border border-gray-200 dark:border-orange-200/30">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-gray-900 mb-2">
-                {resumes.totalViews > 0 ? Math.round((resumes.totalDownloads / resumes.totalViews) * 100) : 0}%
-              </div>
-              <p className="text-sm font-medium text-gray-500">Download Rate</p>
-              <p className="text-xs text-gray-400 mt-1">
-                Downloads per view
-              </p>
-            </div>
-          </div>
-
-          {/* Template Usage */}
-          <div className="bg-white/80 dark:bg-orange-50/95 backdrop-blur-sm p-6 rounded-lg shadow border border-gray-200 dark:border-orange-200/30">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-gray-900 mb-2">
-                {templates.totalUsed}
-              </div>
-              <p className="text-sm font-medium text-gray-500">Templates Used</p>
-              <p className="text-xs text-gray-400 mt-1">
-                {templates.templates.length} unique templates
-              </p>
-            </div>
-          </div>
-
-          {/* Token Usage */}
-          <div className="bg-white/80 dark:bg-orange-50/95 backdrop-blur-sm p-6 rounded-lg shadow border border-gray-200 dark:border-orange-200/30">
-            <div className="text-center">
-              <div className="text-3xl font-bold text-gray-900 mb-2">
-                {balance.purchased}
-              </div>
-              <p className="text-sm font-medium text-gray-500">Purchased tokens left</p>
-              <p className="text-xs text-gray-400 mt-1">
-                Not counting bonus tokens
-              </p>
-            </div>
-          </div>
-        </div>
-
-
-        {/* Templates Used Accordion */}
-        {templates.totalUsed > 0 && (
-          <div className="bg-white/80 dark:bg-orange-50/95 backdrop-blur-sm rounded-lg shadow border border-gray-200 dark:border-orange-200/30 mb-8">
-            <button
-              onClick={() => setIsTemplatesAccordionOpen(!isTemplatesAccordionOpen)}
-              className="w-full px-6 py-4 border-b border-gray-200 dark:border-orange-700/30 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-orange-100/50 transition-colors"
+        <div className="mt-8 space-y-4">
+          {/* Template usage */}
+          {templates.totalUsed > 0 && (
+            <Section
+              id="template-usage"
+              icon={DocumentTextIcon}
+              title="Template usage"
+              badge={<Badge><span className="font-mono tabular-nums">{templates.totalUsed}</span> total uses</Badge>}
+              open={isTemplatesAccordionOpen}
+              onToggle={() => setIsTemplatesAccordionOpen(!isTemplatesAccordionOpen)}
             >
-              <div className="flex items-center">
-                <DocumentTextIcon className="h-5 w-5 text-gray-500 dark:text-gray-700 mr-3" />
-                <h3 className="text-lg font-medium text-gray-900 dark:text-gray-700">Template Usage</h3>
-                <span className="ml-2 bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
-                  {templates.totalUsed} total uses
-                </span>
-              </div>
-              {isTemplatesAccordionOpen ? (
-                <ChevronUpIcon className="h-5 w-5 text-gray-500 dark:text-gray-700" />
-              ) : (
-                <ChevronDownIcon className="h-5 w-5 text-gray-500 dark:text-gray-700" />
-              )}
-            </button>
-            <div 
-              className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                isTemplatesAccordionOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
-              }`}
-            >
-              <div className="p-6">
-                <div className="max-h-80 overflow-y-auto payment-scrollbar" style={{
-                  scrollbarWidth: 'thin',
-                  scrollbarColor: '#d1d5db #f3f4f6'
-                }}>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="max-h-80 overflow-auto rounded-card border border-line payment-scrollbar" style={scrollbarStyle}>
+                <table className="w-full min-w-[36rem] text-left text-sm">
+                  <thead className="bg-raised">
+                    <tr>
+                      <th scope="col" className={th}>Template</th>
+                      <th scope="col" className={th}>Category</th>
+                      <th scope="col" className={`${th} text-right`}>Uses</th>
+                      <th scope="col" className={`${th} text-right`}>Unique users</th>
+                      <th scope="col" className={`${th} text-right`}>Avg rating</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line bg-surface">
                     {templates.templates.map((template) => (
-                      <div key={template.id} className="border border-gray-200 dark:border-orange-700/30 rounded-lg p-4 hover:shadow-md transition-shadow">
-                        <div className="flex items-center justify-between mb-2">
-                          <h4 className="font-medium text-gray-900 dark:text-gray-700">{template.name}</h4>
-                          <span className="bg-green-100 text-green-800 text-xs font-medium px-2 py-1 rounded-full">
-                            {template.usage.totalUses} uses
-                          </span>
-                        </div>
-                        <p className="text-sm text-gray-500 capitalize dark:text-gray-700 mb-2">{template.category}</p>
-                        <div className="flex items-center justify-between text-xs text-gray-400 dark:text-gray-700">
-                          <span>Unique users: {template.usage.uniqueUsers.length}</span>
-                          <span>Avg rating: {template.usage.rating.average || 'N/A'}</span>
-                        </div>
-                        {template.usage.rating.count > 0 && (
-                          <div className="mt-2">
-                            <div className="flex items-center">
-                              <span className="text-xs text-gray-500 mr-2">Rating:</span>
-                              <div className="flex">
-                                {[...Array(5)].map((_, i) => (
-                                  <svg
-                                    key={i}
-                                    className={`w-3 h-3 ${i < Math.round(template.usage.rating.average) ? 'text-yellow-400' : 'text-gray-300'}`}
-                                    fill="currentColor"
-                                    viewBox="0 0 20 20"
-                                  >
-                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                  </svg>
-                                ))}
-                              </div>
-                              <span className="text-xs text-gray-500 ml-1">({template.usage.rating.count})</span>
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                      <tr key={template.id}>
+                        <td className="px-4 py-3 font-medium text-ink">{template.name}</td>
+                        <td className="px-4 py-3 capitalize text-ink-2">{template.category}</td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-ink">{template.usage.totalUses}</td>
+                        <td className="px-4 py-3 text-right font-mono tabular-nums text-ink-2">{template.usage.uniqueUsers.length}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono tabular-nums text-ink-2">
+                          {template.usage.rating.average || 'N/A'}
+                          {template.usage.rating.count > 0 && (
+                            <span className="text-ink-3"> ({template.usage.rating.count})</span>
+                          )}
+                        </td>
+                      </tr>
                     ))}
-                  </div>
-                </div>
+                  </tbody>
+                </table>
               </div>
-            </div>
-          </div>
-        )}
+            </Section>
+          )}
 
-        {/* Payment History Accordion */}
-        <div className="mt-8 bg-white/80 dark:bg-orange-50/95 backdrop-blur-sm rounded-lg shadow border border-gray-200 dark:border-orange-200/30">
-          <button
-            onClick={() => setIsPaymentHistoryAccordionOpen(!isPaymentHistoryAccordionOpen)}
-            className="w-full px-6 py-4 border-b border-gray-200 dark:border-orange-700/30 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-orange-100/50 transition-colors"
+          {/* Payment history */}
+          <Section
+            id="payment-history"
+            icon={CreditCardIcon}
+            title="Payment history"
+            open={isPaymentHistoryAccordionOpen}
+            onToggle={() => setIsPaymentHistoryAccordionOpen(!isPaymentHistoryAccordionOpen)}
           >
-            <div className="flex items-center">
-              <CreditCardIcon className="h-5 w-5 text-gray-500 dark:text-gray-700 mr-3" />
-              <h3 className="text-lg font-medium text-gray-900 dark:text-gray-700">Payment History</h3>
+            <div className="max-h-[28rem] overflow-y-auto payment-scrollbar" style={scrollbarStyle}>
+              {isPaymentHistoryAccordionOpen && <PaymentHistory />}
             </div>
-            {isPaymentHistoryAccordionOpen ? (
-              <ChevronUpIcon className="h-5 w-5 text-gray-500 dark:text-gray-700" />
-            ) : (
-              <ChevronDownIcon className="h-5 w-5 text-gray-500 dark:text-gray-700" />
-            )}
-          </button>
-          <div 
-            className={`overflow-hidden transition-all duration-300 ease-in-out ${
-              isPaymentHistoryAccordionOpen ? 'max-h-[32rem] opacity-100' : 'max-h-0 opacity-0'
-            }`}
-          >
-            <div className="p-6">
-              <div 
-                className="max-h-[28rem] overflow-y-auto payment-scrollbar"
-                style={{
-                  scrollbarWidth: 'thin',
-                  scrollbarColor: '#d1d5db #f3f4f6'
-                }}
-              >
-                {isPaymentHistoryAccordionOpen && <PaymentHistory />}
-              </div>
-            </div>
-          </div>
+          </Section>
         </div>
       </div>
-
     </div>
   );
 }
