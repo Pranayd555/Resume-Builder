@@ -7,8 +7,6 @@
     "npm": ">=8.0.0"
   },
   "dependencies": {
-    "@ckeditor/ckeditor5-react": "^11.0.0",
-    "@headlessui/react": "^2.2.9",
     "@heroicons/react": "^2.2.0",
     "axios": "^1.6.0",
     "dompurify": "^3.3.3",
@@ -20,9 +18,7 @@
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.3",
     "react-scripts": "5.0.1",
-    "react-toastify": "^10.0.0",
-    "sweetalert2": "^11.26.3",
-    "swiper": "^11.2.10"
+    "react-toastify": "^10.0.0"
   },
   "scripts": {
     "start": "craco start",

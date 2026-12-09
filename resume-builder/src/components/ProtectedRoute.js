@@ -12,17 +12,9 @@ export const ROLES = {
   ADMIN: 'admin'
 };
 
-export const ROLE_HIERARCHY = {
+const ROLE_HIERARCHY = {
   [ROLES.USER]: 0,
   [ROLES.ADMIN]: 1
-};
-
-// Route categories for better organization
-export const ROUTE_CATEGORIES = {
-  PUBLIC: 'public',
-  AUTH: 'auth',
-  USER: 'user',
-  ADMIN: 'admin'
 };
 
 const ProtectedRoute = ({ children, requireAuth = true, requireRole = null, redirectTo = '/' }) => {
@@ -73,18 +65,6 @@ const ProtectedRoute = ({ children, requireAuth = true, requireRole = null, redi
   // Render the protected content
   return children;
 };
-
-// Higher-order component version
-export const withProtectedRoute = (Component, options = {}) => {
-  return function ProtectedComponent(props) {
-    return (
-      <ProtectedRoute {...options}>
-        <Component {...props} />
-      </ProtectedRoute>
-    );
-  };
-};
-
 
 // Role-based protection with enhanced features
 export const RoleProtectedRoute = ({ 
@@ -153,7 +133,6 @@ export const UnauthorizedPage = () => {
     }
     return '/dashboard';
   };
-
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-ink">

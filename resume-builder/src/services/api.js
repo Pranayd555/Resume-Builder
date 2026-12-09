@@ -135,7 +135,6 @@ export const authAPI = {
     return response.data;
   },
 
-
   resetPassword: async (resetData) => {
     const config = createApiConfig('/auth/reset-password');
     const response = await api.post('/auth/reset-password', resetData, config);
@@ -188,14 +187,14 @@ export const resumeAPI = {
     return response.data;
   },
 
-  // NEW: Save resume form data (Step 1)
+  // Save resume form data (Step 1)
   saveFormData: async (formData) => {
     const config = createApiConfig('/resumes/form-data');
     const response = await api.post('/resumes/form-data', formData, config);
     return response.data;
   },
 
-  // NEW: Auto-save resume draft
+  // Auto-save resume draft
   autoSaveDraft: async (formData, resumeId = null) => {
     const config = createApiConfig('/resumes/auto-save');
     const response = await api.post('/resumes/auto-save', {
@@ -205,35 +204,35 @@ export const resumeAPI = {
     return response.data;
   },
 
-  // NEW: Mark resume as completed
+  // Mark resume as completed
   markAsCompleted: async (resumeId) => {
     const config = createApiConfig('/resumes/complete');
     const response = await api.put(`/resumes/${resumeId}/complete`, {}, config);
     return response.data;
   },
 
-  // NEW: Update resume with selected template (Step 2)
+  // Update resume with selected template (Step 2)
   selectTemplate: async (resumeId, templateData) => {
     const config = createApiConfig('/resumes/template');
     const response = await api.put(`/resumes/${resumeId}/template`, templateData, config);
     return response.data;
   },
 
-  // NEW: Update template styling options
+  // Update template styling options
   updateTemplateStyling: async (resumeId, templateStyling) => {
     const config = createApiConfig('/resumes/template-styling');
     const response = await api.put(`/resumes/${resumeId}/template-styling`, templateStyling, config);
     return response.data;
   },
 
-  // NEW: Update resume colors
+  // Update resume colors
   updateColors: async (resumeId, colors) => {
     const config = createApiConfig('/resumes/colors');
     const response = await api.put(`/resumes/${resumeId}/colors`, { colors }, config);
     return response.data;
   },
 
-  // NEW: Update individual color
+  // Update individual color
   updateIndividualColor: async (resumeId, colorType, colorValue) => {
     const config = createApiConfig('/resumes/colors/individual');
     const response = await api.put(`/resumes/${resumeId}/colors/individual`, {
@@ -243,7 +242,7 @@ export const resumeAPI = {
     return response.data;
   },
 
-  // NEW: Download resume as PDF
+  // Download resume as PDF
   downloadPDF: async (resumeId, timestamp = null) => {
     const config = createApiConfig('/resumes/download/pdf', {
       responseType: 'blob',
@@ -253,15 +252,14 @@ export const resumeAPI = {
     return response;
   },
 
-  // NEW: Get preview PDF images
+  // Get preview PDF images
   getPreviewPdfImages: async (resumeId) => {
     const config = createApiConfig('/resumes/preview/pdf-images');
     const response = await api.get(`/resumes/${resumeId}/preview/pdf-images`, config);
     return response.data;
   },
 
-
-  // NEW: Download resume as DOCX
+  // Download resume as DOCX
   downloadDOCX: async (resumeId) => {
     const config = createApiConfig('/resumes/download/docx', {
       responseType: 'blob'
@@ -406,7 +404,6 @@ export const templateAPI = {
   },
 };
 
-
 // Upload API calls
 export const uploadAPI = {
   uploadFile: async (file, folder = 'general') => {
@@ -460,27 +457,6 @@ export const uploadAPI = {
 };
 
 // AI services have been moved to aiService.js
-
-// User API calls
-export const userAPI = {
-  getUserProfile: async (userId) => {
-    const config = createApiConfig('/users');
-    const response = await api.get(`/users/${userId}`, config);
-    return response.data;
-  },
-
-  updateUserProfile: async (userData) => {
-    const config = createApiConfig('/users/profile');
-    const response = await api.put('/users/profile', userData, config);
-    return response.data;
-  },
-
-  getUserStats: async () => {
-    const config = createApiConfig('/users/stats');
-    const response = await api.get('/users/stats', config);
-    return response.data;
-  },
-};
 
 // Feedback API calls
 export const feedbackAPI = {

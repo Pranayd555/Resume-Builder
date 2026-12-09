@@ -1,10 +1,10 @@
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 // Context
-import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AuthProvider } from './contexts/AuthContext';
 import { DarkModeProvider, useDarkMode } from './contexts/DarkModeContext';
 
 // Loaded up front: the shell and the landing page (what most visitors and crawlers open first)
@@ -22,7 +22,6 @@ const Login = lazyWithRetry(() => import('./components/public/login'));
 const Register = lazyWithRetry(() => import('./components/public/Register'));
 const ResumeList = lazyWithRetry(() => import('./components/resume-list'));
 const CreateTemplate = lazyWithRetry(() => import('./components/CreateTemplate'));
-const ResumeTemplates = lazyWithRetry(() => import('./components/resume-templates'));
 const ResumeForm = lazyWithRetry(() => import('./components/ResumeForm'));
 const TemplateSelection = lazyWithRetry(() => import('./components/TemplateSelection'));
 const Feedback = lazyWithRetry(() => import('./components/feedback'));
@@ -47,20 +46,6 @@ const BYOKGuide = lazyWithRetry(() => import('./components/public/BYOK'));
 
 const AppContent = () => {
   const { isDarkMode } = useDarkMode();
-  const { updateUser } = useAuth();
-
-  useEffect(() => {
-    const handleUserDataUpdate = (e) => {
-      // updateUser(e.detail);
-      // The event detail already contains the updated user data, so no need to call updateUser again.
-      // If there's a need to update local state in App.js based on this event, it should be done here directly.
-      // For now, we just prevent the recursive call.
-    };
-    window.addEventListener('userDataUpdated', handleUserDataUpdate);
-    return () => {
-      window.removeEventListener('userDataUpdated', handleUserDataUpdate);
-    };
-  }, [updateUser]);
 
   // Router configuration moved outside component to prevent recreation
   return (
@@ -165,10 +150,6 @@ const router = createBrowserRouter([
   {
     path: `${USER_ROUTES.RESUME_PREVIEW}/:resumeId`,
     element: <Layout><RoleProtectedRoute requiredRole={ROLES.USER}><ResumePreviewEnhanced /></RoleProtectedRoute></Layout>,
-  },
-  {
-    path: USER_ROUTES.RESUME_TEMPLATES,
-    element: <Layout><RoleProtectedRoute requiredRole={ROLES.USER}><ResumeTemplates /></RoleProtectedRoute></Layout>,
   },
   {
     path: USER_ROUTES.FEEDBACK,

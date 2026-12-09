@@ -55,7 +55,7 @@ export default function Modal({ open, onClose, title, description, size = 'md', 
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div className="absolute inset-0 bg-black/40" aria-hidden="true" onClick={dismissible ? onClose : undefined} />
+      <div className="absolute inset-0 bg-night/50" aria-hidden="true" onClick={dismissible ? onClose : undefined} />
       <div
         ref={panelRef}
         role="dialog"

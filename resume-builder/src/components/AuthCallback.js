@@ -2,6 +2,8 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingScreen from './annimations/LoadingScreen';
+import { ExclamationTriangleIcon } from '@heroicons/react/24/outline';
+import { Button } from './ui';
 
 function AuthCallback() {
   const navigate = useNavigate();
@@ -64,30 +66,16 @@ function AuthCallback() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="bg-red-50 border border-red-200 rounded-lg p-6 max-w-md">
-            <svg className="w-12 h-12 text-red-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <h1 className="text-lg font-semibold text-red-800 mb-2">Sign-in didn't work</h1>
-            <p className="text-red-700 mb-4">{error}</p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <button
-                type="button"
-                onClick={() => navigate('/login', { replace: true })}
-                className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-              >
-                Back to log in
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/')}
-                className="bg-white text-gray-800 border border-gray-300 px-6 py-2 rounded-lg hover:bg-gray-50 transition-colors"
-              >
-                Home
-              </button>
-            </div>
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+        <div className="w-full max-w-md rounded-panel border border-line bg-surface p-6 text-center shadow-card sm:p-8" role="alert">
+          <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-danger-soft text-danger">
+            <ExclamationTriangleIcon className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <h1 className="text-lg font-semibold text-ink">Sign-in didn't work</h1>
+          <p className="mt-2 text-sm text-ink-2">{error}</p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <Button variant="brand" onClick={() => navigate('/login', { replace: true })}>Back to log in</Button>
+            <Button variant="secondary" onClick={() => navigate('/')}>Home</Button>
           </div>
         </div>
       </div>

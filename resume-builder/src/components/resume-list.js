@@ -112,7 +112,6 @@ function ResumeList() {
   const [atsModalOpen, setAtsModalOpen] = useState(false);
   const [selectedResumeForAts, setSelectedResumeForAts] = useState(null);
   const [error, setError] = useState(null);
-  const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   // Out-of-tokens banner (never for BYOK users). Balance comes from AuthContext.
   const [showBanner, setShowBanner] = useState(true);
   const isTokenExhausted = !canUseAI;
@@ -169,15 +168,9 @@ function ResumeList() {
     total: 0,
     pages: 0
   });
-  // const [filters, setFilters] = useState({
-  //   status: '',
-  //   search: ''
-  // });
 
   // Track if we're already fetching to prevent duplicate calls
   const isFetchingRef = useRef(false);
-  // Ref for status dropdown to handle click outside
-  const statusDropdownRef = useRef(null);
   // Ref to track dropdown button positions
   const dropdownButtonRefs = useRef({});
   // Track downloading resumes to show loaders
@@ -191,39 +184,24 @@ function ResumeList() {
     return resumes.length < MAX_RESUMES;
   };
 
-  // No subscription limits for free plan
 
-  // Handle click outside to close status dropdown
+  // Close the card menu on outside click, Escape or scroll
   useEffect(() => {
     const handleClickOutside = (event) => {
       // Check if click is inside any dropdown or button
       const isInsideDropdown = event.target.closest('[data-dropdown]') ||
-        event.target.closest('button[data-dropdown-button]') ||
-        (statusDropdownRef.current && statusDropdownRef.current.contains(event.target));
+        event.target.closest('button[data-dropdown-button]');
 
-      if (!isInsideDropdown) {
-        if (showStatusDropdown) setShowStatusDropdown(false);
-        if (openDropdownId) setOpenDropdownId(null);
-      }
+      if (!isInsideDropdown) setOpenDropdownId(null);
     };
 
     const handleEscapeKey = (event) => {
-      if (event.key === 'Escape') {
-        if (showStatusDropdown) setShowStatusDropdown(false);
-        if (openDropdownId) setOpenDropdownId(null);
-      }
+      if (event.key === 'Escape') setOpenDropdownId(null);
     };
 
-    const handleScroll = () => {
-      if (showStatusDropdown) {
-        setShowStatusDropdown(false);
-      }
-      if (openDropdownId) {
-        setOpenDropdownId(null);
-      }
-    };
+    const handleScroll = () => setOpenDropdownId(null);
 
-    if (showStatusDropdown || openDropdownId) {
+    if (openDropdownId) {
       document.addEventListener('mousedown', handleClickOutside);
       document.addEventListener('touchstart', handleClickOutside);
       document.addEventListener('keydown', handleEscapeKey);
@@ -236,43 +214,7 @@ function ResumeList() {
       document.removeEventListener('keydown', handleEscapeKey);
       window.removeEventListener('scroll', handleScroll);
     };
-  }, [showStatusDropdown, openDropdownId]);
-
-  // const statusOptions = [
-  //   { 
-  //     value: '', 
-  //     label: 'All Status', 
-  //     icon: <Bars3Icon className="w-4 h-4" />,
-  //     color: 'text-gray-600'
-  //   },
-  //   { 
-  //     value: 'active', 
-  //     label: 'Active', 
-  //     icon: <CheckCircleIcon className="w-4 h-4" />,
-  //     color: 'text-green-600'
-  //   },
-  //   { 
-  //     value: 'published', 
-  //     label: 'Published', 
-  //     icon: <CheckCircleIcon className="w-4 h-4" />,
-  //     color: 'text-blue-600'
-  //   },
-  //   { 
-  //     value: 'draft', 
-  //     label: 'Draft', 
-  //     icon: <ClockIcon className="w-4 h-4" />,
-  //     color: 'text-yellow-600'
-  //   }
-  // ];
-
-  // const getSelectedOption = () => {
-  //   return statusOptions.find(option => option.value === filters.status) || statusOptions[0];
-  // };
-
-  // const handleStatusSelect = (value) => {
-  //   handleFilterChange('status', value);
-  //   setShowStatusDropdown(false);
-  // };
+  }, [openDropdownId]);
 
   const fetchResumes = useCallback(async () => {
     // Prevent duplicate calls
@@ -288,7 +230,6 @@ function ResumeList() {
       const params = {
         page: pagination.page,
         limit: pagination.limit,
-        // ...filters
       };
 
       const response = await resumeAPI.getResumes(params);
@@ -335,7 +276,6 @@ function ResumeList() {
     // This effect ensures the UI updates when resume count changes
     // The subscription info is now managed by state
   }, [resumes.length]);
-
 
   // Handle error navigation - must be at top level to avoid hook rules violation
   useEffect(() => {
@@ -498,7 +438,6 @@ function ResumeList() {
     navigate('/feedback');
   };
 
-
   const handleDownload = async (resumeId) => {
     // Find the resume to check its status
     const resume = resumes.find(r => r.id === resumeId);
@@ -558,46 +497,12 @@ function ResumeList() {
     setOpenDropdownId(null);
   };
 
-
-
-  // const handleToggleActive = async (resumeId, currentStatus) => {
-  //   try {
-  //     const response = await resumeAPI.toggleActive(resumeId);
-  //     if (response.success) {
-  //       toast.success(response.data.message);
-  //       fetchResumes(); // Refresh the list
-  //     } else {
-  //       throw new Error(response.error || 'Failed to toggle resume status');
-  //     }
-  //   } catch (err) {
-  //     const errorMessage = apiHelpers.formatError(err);
-  //     toast.error(errorMessage);
-  //   }
-  //   setOpenDropdownId(null);
-  // };
-
   const handlePageChange = (newPage) => {
     setPagination(prev => ({
       ...prev,
       page: newPage
     }));
   };
-
-  // const handleFilterChange = (key, value) => {
-  //   setFilters(prev => ({
-  //     ...prev,
-  //     [key]: value
-  //   }));
-  //   setPagination(prev => ({
-  //     ...prev,
-  //     page: 1 // Reset to first page when filters change
-  //   }));
-  // };
-
-  // const handleSearch = (e) => {
-  //   e.preventDefault();
-  //   fetchResumes();
-  // };
 
   const getStatusDisplayText = (resume) => {
     if (resume.status === 'published') {

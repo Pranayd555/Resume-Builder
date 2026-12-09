@@ -19,6 +19,10 @@
   box-shadow: 0 0 0 2px rgb(var(--c-accent) / 0.18) !important;
 }
 
+.react-datepicker__input-container input[aria-invalid="true"] {
+  border-color: rgb(var(--c-danger)) !important;
+}
+
 .react-datepicker__input-container input:disabled {
   background-color: rgb(var(--c-raised)) !important;
   color: rgb(var(--c-ink-2)) !important;

@@ -59,11 +59,8 @@ const CustomDatePicker = ({
       isClearable={false}
       showPopperArrow={false}
       popperClassName="react-datepicker-popper"
-      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white ${
-        hasError 
-          ? 'border-red-300 focus:border-red-500' 
-          : 'border-gray-300'
-      } ${disabled ? 'disabled:bg-gray-100' : ''} ${className}`}
+      ariaInvalid={hasError ? "true" : undefined}
+      className={`w-full ${className}`}
       wrapperClassName="w-full"
       {...props}
     />

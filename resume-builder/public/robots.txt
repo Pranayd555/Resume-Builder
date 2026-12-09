@@ -7,7 +7,6 @@ Disallow: /dashboard
 Disallow: /resumes
 Disallow: /resume-form
 Disallow: /resume-preview
-Disallow: /resume-templates
 Disallow: /template-selection
 Disallow: /create-template
 Disallow: /payment

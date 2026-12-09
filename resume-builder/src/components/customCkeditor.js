@@ -4,7 +4,6 @@ import AIButton from "./AIButton";
 import { Button } from "./ui";
 import { ClipboardDocumentListIcon } from "@heroicons/react/24/outline";
 import TemplateDialog from "./TemplateDialog";
-import "../plugins/TemplateBlocksPlugin.css";
 import "./CKEditor.css";
 
 // Insert template into editor with type-around functionality

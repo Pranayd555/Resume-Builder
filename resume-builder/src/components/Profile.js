@@ -735,12 +735,6 @@ function Profile() {
         const user = profileResponse.data.user;
         updateAuthUser(user);
 
-        // Clear profile picture from local state
-        // const updatedProfile = {
-        //   ...profile,
-        //   geminiApiKey: ''
-        //   isOwn
-        // };
         setProfile(user);
         setOriginalProfile(user);
 

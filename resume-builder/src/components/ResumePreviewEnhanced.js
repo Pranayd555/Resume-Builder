@@ -174,13 +174,12 @@ function ResumePreviewEnhanced() {
       try {
         setLoading(true);
         let resumeData;
-          const resumeResp = await resumeAPI.getResumeById(resumeId);
-          if (resumeResp?.success !== false && resumeResp?.data) {
-            resumeData = resumeResp.data.resume || resumeResp.data;
-            setResume(resumeData);
-            setHasTemplate(!!resumeData?.template);
-          }
-        // }
+        const resumeResp = await resumeAPI.getResumeById(resumeId);
+        if (resumeResp?.success !== false && resumeResp?.data) {
+          resumeData = resumeResp.data.resume || resumeResp.data;
+          setResume(resumeData);
+          setHasTemplate(!!resumeData?.template);
+        }
 
         if (resumeData) {
           // Store default template styling data if available
