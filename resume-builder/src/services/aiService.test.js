@@ -1,6 +1,7 @@
-jest.mock('./api', () => ({ apiHelpers: { updateTokenData: jest.fn() } }));
-
 import { aiErrorMessage, plainTextLength } from './aiService';
+
+// babel-jest hoists jest.mock above the import.
+jest.mock('./api', () => ({ apiHelpers: { updateTokenData: jest.fn() } }));
 
 describe('aiErrorMessage', () => {
   test('uses the server message, validation errors, or a status-specific fallback', () => {

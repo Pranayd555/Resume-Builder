@@ -13,10 +13,10 @@
   justify-content: space-between;
   width: 100%;
   padding: 12px 16px;
-  border: 1px solid #d1d5db;
+  border: 1px solid rgb(var(--c-line-strong));
   border-radius: 8px;
-  background-color: white;
-  color: #111827;
+  background-color: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
   font-size: 16px;
   cursor: pointer;
   transition: all 0.2s ease-in-out;
@@ -26,29 +26,29 @@
 }
 
 .dropdown-trigger:hover {
-  border-color: #9ca3af;
+  border-color: rgb(var(--c-ink-3));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 .dropdown-trigger:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: rgb(var(--c-accent));
+  box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.18);
 }
 
 .dropdown-trigger.open {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  border-color: rgb(var(--c-accent));
+  box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.18);
 }
 
 .dropdown-trigger.disabled {
-  background-color: #f3f4f6;
-  color: #6b7280;
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-ink-2));
   cursor: not-allowed;
-  border-color: #e5e7eb;
+  border-color: rgb(var(--c-line));
 }
 
 .dropdown-trigger.disabled:hover {
-  border-color: #e5e7eb;
+  border-color: rgb(var(--c-line));
   box-shadow: none;
 }
 
@@ -62,7 +62,7 @@
 }
 
 .dropdown-value.placeholder {
-  color: #9ca3af;
+  color: rgb(var(--c-ink-3));
 }
 
 /* Dropdown Icon */
@@ -70,7 +70,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #6b7280;
+  color: rgb(var(--c-ink-2));
   transition: transform 0.2s ease-in-out;
   flex-shrink: 0;
   margin-left: 8px;
@@ -87,8 +87,8 @@
   left: 0;
   right: 0;
   z-index: 9999;
-  background-color: white;
-  border: 1px solid #e5e7eb;
+  background-color: rgb(var(--c-surface));
+  border: 1px solid rgb(var(--c-line));
   border-radius: 8px;
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
   margin-top: 4px;
@@ -112,13 +112,13 @@
 /* Search Input */
 .dropdown-search {
   padding: 8px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid rgb(var(--c-line));
 }
 
 .search-input {
   width: 100%;
   padding: 8px 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid rgb(var(--c-line-strong));
   border-radius: 6px;
   font-size: 14px;
   outline: none;
@@ -126,8 +126,8 @@
 }
 
 .search-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+  border-color: rgb(var(--c-accent));
+  box-shadow: 0 0 0 2px rgb(var(--c-accent) / 0.18);
 }
 
 /* Dropdown Options Container */
@@ -143,17 +143,17 @@
 }
 
 .dropdown-options::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: rgb(var(--c-raised));
   border-radius: 3px;
 }
 
 .dropdown-options::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgb(var(--c-line-strong));
   border-radius: 3px;
 }
 
 .dropdown-options::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgb(var(--c-ink-3));
 }
 
 /* Dropdown Options */
@@ -161,7 +161,7 @@
   padding: 12px 16px;
   cursor: pointer;
   transition: all 0.15s ease-in-out;
-  color: #374151;
+  color: rgb(var(--c-ink));
   font-size: 14px;
   border: none;
   background: none;
@@ -172,22 +172,22 @@
 }
 
 .dropdown-option:hover {
-  background-color: #f8fafc;
-  color: #1f2937;
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-ink));
 }
 
 .dropdown-option.selected {
-  background-color: #dbeafe;
-  color: #1d4ed8;
+  background-color: rgb(var(--c-accent-soft));
+  color: rgb(var(--c-accent-hover));
   font-weight: 500;
 }
 
 .dropdown-option.selected:hover {
-  background-color: #bfdbfe;
+  background-color: rgb(var(--c-accent-soft));
 }
 
 .dropdown-option.no-results {
-  color: #6b7280;
+  color: rgb(var(--c-ink-2));
   cursor: default;
   font-style: italic;
 }
@@ -198,12 +198,12 @@
 
 /* Error State */
 .custom-dropdown.error .dropdown-trigger {
-  border-color: #fca5a5;
+  border-color: rgb(var(--c-danger) / 0.5);
 }
 
 .custom-dropdown.error .dropdown-trigger:focus {
-  border-color: #ef4444;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+  border-color: rgb(var(--c-danger));
+  box-shadow: 0 0 0 3px rgb(var(--c-danger) / 0.15);
 }
 
 /* Keep light design for both light and dark modes */
@@ -266,7 +266,7 @@
   }
 
   .dropdown-option.selected {
-    border: 2px solid #3b82f6;
+    border: 2px solid rgb(var(--c-accent));
   }
 }
 

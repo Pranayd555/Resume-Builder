@@ -355,7 +355,7 @@ const AdminTokens = () => {
                   <div className="bg-gray-50 dark:bg-gray-700 p-3 rounded-lg">
                     <div className="text-sm text-gray-600 dark:text-gray-400">
                       <div>Current Total Tokens: <span className="font-semibold text-gray-900 dark:text-white">{userRecordBalance(selectedUser).total}</span></div>
-                      <div>Purchased (refundable): <span className="font-semibold">{userRecordBalance(selectedUser).purchased}</span></div>
+                      <div>Purchased: <span className="font-semibold">{userRecordBalance(selectedUser).purchased}</span></div>
                       <div>Bonus: <span className="font-semibold">{userRecordBalance(selectedUser).bonus}</span></div>
                     </div>
                   </div>
@@ -399,7 +399,7 @@ const AdminTokens = () => {
                     <button
                       onClick={() => {
                         const amount = document.getElementById('bonusTokenAmount').value;
-                        const reason = document.getElementById('bonusTokenReason').value || 'A little extra, on us 🎉';
+                        const reason = document.getElementById('bonusTokenReason').value || 'A little extra, on us';
 
                         if (amount && amount > 0) {
                           giveBonusTokens(selectedUser._id, amount, reason);

@@ -1,12 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { toast } from 'react-toastify';
 import { resumeAPI } from '../services/api';
 import CustomDropdown from './CustomDropdown';
 import ColorCustomization from './ColorCustomization';
+import { Button } from './ui';
 import { 
-  SwatchIcon, 
-  ChevronUpDownIcon, 
-  ArrowsPointingOutIcon,
   InformationCircleIcon,
   CheckIcon,
   XMarkIcon,
@@ -30,6 +28,7 @@ const TemplateStylingControls = ({ resumeId, currentStyling, onStylingUpdate, de
   const [hasChanges, setHasChanges] = useState(false);
   const [showColorCustomization, setShowColorCustomization] = useState(false);
   const [currentColors, setCurrentColors] = useState(null);
+  const uid = useId();
 
   // Initialize styling and check for changes
   useEffect(() => {
@@ -139,7 +138,7 @@ const TemplateStylingControls = ({ resumeId, currentStyling, onStylingUpdate, de
         if (onStylingUpdate) {
           onStylingUpdate(response.data.resume);
         }
-        toast.success('Template styling applied successfully!');
+        toast.success('Styling applied');
         
         // Close popup if it's open (mobile popup)
         if (onClose) {
@@ -250,39 +249,95 @@ const TemplateStylingControls = ({ resumeId, currentStyling, onStylingUpdate, de
   { "value": "Manrope", "label": "Manrope", "fontFamily": "'Manrope', sans-serif", "description": "Modern sans-serif with elegant curves and excellent readability" }
 ];
 
-  return (
-    <div className="bg-white rounded-lg shadow-md border border-gray-200 p-4 max-w-md">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-lg font-semibold text-gray-800 flex items-center gap-2">
-          <SwatchIcon className="w-5 h-5 text-purple-600" />
-          Template Styling
-        </h3>
-        {onClose && (
-          <button
-            onClick={onClose}
-            className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors"
-          >
-            <XMarkIcon className="w-4 h-4" />
-          </button>
-        )}
-      </div>
+  // With onClose the controls sit inside the preview page's Modal (small
+  // screens), which already gives a title and a close button.
+  const embedded = Boolean(onClose);
+  const fieldLabel = 'block text-sm font-medium text-ink';
 
-      {/* Color Customization Section */}
-      <div className="border-t pt-3">
-        <div className="flex items-center justify-between mb-3">
-          <h4 className="text-sm font-medium text-gray-700">Colors</h4>
-          <button
+  const renderSlider = ({ key, label, min, max, step, parse, unit = '', minLabel, maxLabel }) => {
+    const inputId = `${uid}-${key}`;
+    return (
+      <div>
+        <div className="flex items-baseline justify-between gap-2">
+          <label htmlFor={inputId} className={fieldLabel}>{label}</label>
+          <span className="font-mono text-xs tabular-nums text-ink-2">{styling[key]}{unit}</span>
+        </div>
+        <input
+          id={inputId}
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={styling[key]}
+          onChange={(e) => handleStylingChange(key, parse(e.target.value))}
+          disabled={updating}
+          className="mt-2 w-full cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50"
+        />
+        <div className="mt-0.5 flex justify-between font-mono text-[11px] tabular-nums text-ink-3" aria-hidden="true">
+          <span>{minLabel}</span>
+          <span>{maxLabel}</span>
+        </div>
+      </div>
+    );
+  };
+
+  const renderFont = (key, label, placeholder) => {
+    const labelId = `${uid}-${key}-label`;
+    return (
+      <div>
+        <span id={labelId} className={fieldLabel}>{label}</span>
+        <div className="mt-1.5">
+          <CustomDropdown
+            id={`${uid}-${key}`}
+            aria-labelledby={labelId}
+            options={fontOptions}
+            value={styling[key]}
+            onChange={(value) => handleStylingChange(key, value)}
+            placeholder={placeholder}
+            disabled={updating}
+            className="w-full font-dropdown-small"
+            showFontStyles={true}
+            style={{
+              fontSize: '12px',
+              minHeight: '32px'
+            }}
+          />
+        </div>
+        <p className="mt-1 text-xs text-ink-3">
+          {fontOptions.find(font => font.value === styling[key])?.description}
+        </p>
+      </div>
+    );
+  };
+
+  return (
+    <div className={embedded ? '' : 'rounded-panel border border-line bg-surface p-5 shadow-card'}>
+      {/* Header */}
+      {!embedded && (
+        <div className="mb-4">
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">Design</p>
+          <h3 className="mt-1 text-base font-semibold text-ink">Template styling</h3>
+        </div>
+      )}
+
+      {/* Color customization */}
+      <div className={`border-line ${embedded ? 'border-b pb-4' : 'border-y py-3'}`}>
+        <div className="flex items-center justify-between gap-2">
+          <h4 className="text-sm font-medium text-ink">Colors</h4>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={PaintBrushIcon}
             onClick={toggleColorCustomization}
-            className="flex items-center space-x-1 px-2 py-1 text-xs text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors"
+            aria-expanded={showColorCustomization}
+            className="-mr-2"
           >
-            <PaintBrushIcon className="w-3 h-3" />
-            <span>{showColorCustomization ? 'Hide' : 'Customize'}</span>
-          </button>
+            {showColorCustomization ? 'Hide colors' : 'Customize'}
+          </Button>
         </div>
 
         {showColorCustomization && (
-          <div className="p-3 bg-gray-50 rounded-lg border">
+          <div className="mt-3 rounded-card border border-line bg-canvas p-3">
             <ColorCustomization
               resumeId={resumeId}
               currentColors={currentColors}
@@ -301,270 +356,97 @@ const TemplateStylingControls = ({ resumeId, currentStyling, onStylingUpdate, de
         )}
       </div>
 
-      {/* Controls Grid - Hidden when color customization is open */}
+      {/* Controls - hidden while color customization is open */}
       {!showColorCustomization && (
-        <div className="space-y-3">
-        {/* Header Level */}
-        <div>
-          <label className="text-sm font-medium text-gray-700 mb-2 block">Header Level</label>
-          <div className="grid grid-cols-5 gap-1">
-            {headerLevels.map((level) => (
-              <button
-                key={level.value}
-                onClick={() => handleStylingChange('headerLevel', level.value)}
-                disabled={updating}
-                className={`px-2 py-1.5 rounded text-xs font-bold transition-all ${
-                  styling.headerLevel === level.value
-                    ? 'bg-purple-600 text-white shadow-sm'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                } ${updating ? 'opacity-50 cursor-not-allowed' : ''}`}
-              >
-                {level.icon}
-              </button>
-            ))}
-          </div>
-        </div>
-
-
-        {/* Primary Font */}
-        <div>
-          <label className="text-sm font-medium text-gray-700 mb-1 block">Primary Font</label>
-          <div className="bg-gray-50 rounded p-2">
-            <CustomDropdown
-              options={fontOptions}
-              value={styling.primaryFont}
-              onChange={(value) => handleStylingChange('primaryFont', value)}
-              placeholder="Select primary font"
-              disabled={updating}
-              className="w-full font-dropdown-small"
-              showFontStyles={true}
-              style={{
-                fontSize: '12px',
-                minHeight: '32px'
-              }}
-            />
-            <div className="text-xs text-gray-500 mt-1">
-              {fontOptions.find(font => font.value === styling.primaryFont)?.description}
-            </div>
-          </div>
-        </div>
-
-        {/* Secondary Font */}
-        <div>
-          <label className="text-sm font-medium text-gray-700 mb-1 block">Secondary Font</label>
-          <div className="bg-gray-50 rounded p-2">
-            <CustomDropdown
-              options={fontOptions}
-              value={styling.secondaryFont}
-              onChange={(value) => handleStylingChange('secondaryFont', value)}
-              placeholder="Select secondary font"
-              disabled={updating}
-              className="w-full font-dropdown-small"
-              showFontStyles={true}
-              style={{
-                fontSize: '12px',
-                minHeight: '32px'
-              }}
-            />
-            <div className="text-xs text-gray-500 mt-1">
-              {fontOptions.find(font => font.value === styling.secondaryFont)?.description}
-            </div>
-          </div>
-        </div>
-
-        {/* Font Sizes Row */}
-        <div className="grid grid-cols-2 gap-3">
-          {/* Header Font Size */}
+        <div className="mt-4 space-y-5">
+          {/* Header level */}
           <div>
-            <label className="text-sm font-medium text-gray-700 mb-1 block">Header Size</label>
-            <div className="bg-gray-50 rounded p-2">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-gray-600">{styling.headerFontSize}px</span>
-                <span className="text-xs font-bold text-purple-600">H</span>
-              </div>
-              <input
-                type="range"
-                min="12"
-                max="24"
-                value={styling.headerFontSize}
-                onChange={(e) => handleStylingChange('headerFontSize', parseInt(e.target.value))}
-                disabled={updating}
-                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
-              />
-              <div className="flex justify-between text-xs text-gray-400 mt-1">
-                <span>12</span>
-                <span>24</span>
-              </div>
+            <span id={`${uid}-headerLevel-label`} className={fieldLabel}>Header level</span>
+            <div role="group" aria-labelledby={`${uid}-headerLevel-label`} className="mt-1.5 grid grid-cols-5 gap-1">
+              {headerLevels.map((level) => {
+                const active = styling.headerLevel === level.value;
+                return (
+                  <button
+                    key={level.value}
+                    type="button"
+                    onClick={() => handleStylingChange('headerLevel', level.value)}
+                    disabled={updating}
+                    aria-pressed={active}
+                    className={`h-9 rounded-control border text-xs font-medium transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50 ${
+                      active
+                        ? 'border-accent bg-accent-soft text-accent'
+                        : 'border-line-strong bg-surface text-ink-2 hover:bg-raised hover:text-ink'
+                    }`}
+                  >
+                    {level.icon}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          {/* Content Font Size */}
-          <div>
-            <label className="text-sm font-medium text-gray-700 mb-1 block">Content Size</label>
-            <div className="bg-gray-50 rounded p-2">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-gray-600">{styling.fontSize}px</span>
-                <span className="text-xs font-bold text-purple-600">Aa</span>
-              </div>
-              <input
-                type="range"
-                min="12"
-                max="18"
-                value={styling.fontSize}
-                onChange={(e) => handleStylingChange('fontSize', parseInt(e.target.value))}
-                disabled={updating}
-                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
-              />
-              <div className="flex justify-between text-xs text-gray-400 mt-1">
-                <span>12</span>
-                <span>18</span>
-              </div>
-            </div>
+          {renderFont('primaryFont', 'Primary font', 'Select primary font')}
+          {renderFont('secondaryFont', 'Secondary font', 'Select secondary font')}
+
+          {/* Font sizes */}
+          <div className="grid grid-cols-2 gap-4">
+            {renderSlider({ key: 'headerFontSize', label: 'Header size', min: 12, max: 24, parse: (v) => parseInt(v), unit: 'px', minLabel: '12', maxLabel: '24' })}
+            {renderSlider({ key: 'fontSize', label: 'Content size', min: 12, max: 18, parse: (v) => parseInt(v), unit: 'px', minLabel: '12', maxLabel: '18' })}
+          </div>
+
+          {/* Spacing */}
+          <div className="grid grid-cols-2 gap-4">
+            {renderSlider({ key: 'lineSpacing', label: 'Line spacing', min: 1, max: 3, step: 0.1, parse: (v) => parseFloat(v), minLabel: '1.0', maxLabel: '3.0' })}
+            {renderSlider({ key: 'sectionSpacing', label: 'Section spacing', min: 1, max: 5, step: 0.1, parse: (v) => parseFloat(v), minLabel: '1.0', maxLabel: '5.0' })}
           </div>
         </div>
-
-        {/* Spacing Row */}
-        <div className="grid grid-cols-2 gap-3">
-          {/* Line Spacing */}
-          <div>
-            <label className="text-sm font-medium text-gray-700 mb-1 block">Line Spacing</label>
-            <div className="bg-gray-50 rounded p-2">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-gray-600">{styling.lineSpacing}</span>
-                <ChevronUpDownIcon className="w-3 h-3 text-purple-600" />
-              </div>
-              <input
-                type="range"
-                min="1"
-                max="3"
-                step="0.1"
-                value={styling.lineSpacing}
-                onChange={(e) => handleStylingChange('lineSpacing', parseFloat(e.target.value))}
-                disabled={updating}
-                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
-              />
-              <div className="flex justify-between text-xs text-gray-400 mt-1">
-                <span>1.0</span>
-                <span>3.0</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Section Spacing */}
-          <div>
-            <label className="text-sm font-medium text-gray-700 mb-1 block">Section Spacing</label>
-            <div className="bg-gray-50 rounded p-2">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-gray-600">{styling.sectionSpacing}</span>
-                <ArrowsPointingOutIcon className="w-3 h-3 text-purple-600" />
-              </div>
-              <input
-                type="range"
-                min="1"
-                max="5"
-                step="0.1"
-                value={styling.sectionSpacing}
-                onChange={(e) => handleStylingChange('sectionSpacing', parseFloat(e.target.value))}
-                disabled={updating}
-                className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
-              />
-              <div className="flex justify-between text-xs text-gray-400 mt-1">
-                <span>1.0</span>
-                <span>5.0</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
       )}
 
-      {/* Action Buttons - Hidden when color customization is open */}
+      {/* Actions - hidden while color customization is open */}
       {!showColorCustomization && (
-       <div className="mt-6 space-y-3">
-                   <button
+        <div className="mt-6 space-y-2">
+          <Button
+            variant="primary"
+            icon={CheckIcon}
             onClick={handleApply}
-            disabled={updating || !hasChanges}
-            className={`w-full px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2 shadow-sm hover:shadow-md transform hover:scale-[1.02] ${
-              hasChanges && !updating
-                ? 'bg-gradient-to-r from-indigo-500 to-purple-600 text-white hover:from-indigo-600 hover:to-purple-700'
-                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-            }`}
+            disabled={!hasChanges}
+            loading={updating}
+            className="w-full"
           >
-           {updating ? (
-             <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-           ) : (
-             <CheckIcon className="w-4 h-4" />
-           )}
-           {updating ? 'Applying...' : 'Apply Changes'}
-         </button>
-
-         {/* <div className="grid grid-cols-2 gap-3"> */}
-           <button
-             onClick={handleCancel}
-             disabled={updating || !hasChanges}
-             className={`w-full px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 border-2 shadow-sm hover:shadow-md transform hover:scale-[1.02] ${
-               hasChanges && !updating
-                 ? 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50'
-                 : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'
-             }`}
-           >
-             <XMarkIcon className="w-4 h-4" />
-             Clear Changes
-           </button>
-
-                       <button
+            {updating ? 'Applying' : 'Apply changes'}
+          </Button>
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={XMarkIcon}
+              onClick={handleCancel}
+              disabled={updating || !hasChanges}
+              className="-ml-2"
+            >
+              Clear changes
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={ArrowPathIcon}
               onClick={handleReset}
               disabled={updating || !defaultStyling}
-              className={`w-full px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 shadow-sm hover:shadow-md transform hover:scale-[1.02] ${
-                defaultStyling && !updating
-                  ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600'
-                  : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-              }`}
+              className="-mr-2"
             >
-             <ArrowPathIcon className="w-4 h-4" />
-             Reset to Defaults
-           </button>
-         {/* </div> */}
-       </div>
-      )}
-
-      {/* Status Info */}
-      
-        <div className="mt-3 text-xs text-gray-600 bg-blue-50 rounded p-2 border border-blue-100">
-          <div className="flex items-center justify-center gap-1">
-            <InformationCircleIcon className="w-3 h-3 text-blue-600" />
-            {hasChanges && <span>You have unsaved changes</span>}
-            {!hasChanges && <span>No changes to apply</span>}
+              Reset to defaults
+            </Button>
           </div>
         </div>
+      )}
+
+      {/* Status */}
+      <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-3" aria-live="polite">
+        <InformationCircleIcon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
+        {hasChanges ? 'You have changes that are not applied yet' : 'No changes to apply'}
+      </p>
 
       <style jsx="true">{`
-        .slider::-webkit-slider-thumb {
-          appearance: none;
-          height: 14px;
-          width: 14px;
-          border-radius: 50%;
-          background: #8b5cf6;
-          cursor: pointer;
-          box-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);
-          border: 2px solid white;
-        }
-        .slider::-webkit-slider-thumb:hover {
-          transform: scale(1.1);
-        }
-        .slider::-moz-range-thumb {
-          height: 14px;
-          width: 14px;
-          border-radius: 50%;
-          background: #8b5cf6;
-          cursor: pointer;
-          border: 2px solid white;
-          box-shadow: 0 2px 4px rgba(139, 92, 246, 0.3);
-        }
-        .slider::-moz-range-thumb:hover {
-          transform: scale(1.1);
-        }
-        
         /* Small font dropdown styles */
         .font-dropdown-small .dropdown-trigger {
           padding: 8px 12px;

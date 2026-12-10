@@ -22,9 +22,6 @@ export const API_TIMEOUTS = {
   
   // Analytics - Standard operations
   ANALYTICS: 15000, // 15 seconds
-  
-  // Subscription/Payment - External API calls
-  PAYMENT: 30000, // 30 seconds
 };
 
 // API Endpoint to Timeout Mapping
@@ -58,10 +55,6 @@ export const API_ENDPOINT_TIMEOUTS = {
   '/templates': API_TIMEOUTS.CRUD,
   '/templates/category': API_TIMEOUTS.CRUD,
   
-  // User operations
-  '/users/profile': API_TIMEOUTS.CRUD,
-  '/users/stats': API_TIMEOUTS.CRUD,
-  
   // File upload operations
   '/uploads': API_TIMEOUTS.UPLOAD,
   '/uploads/profile-picture': API_TIMEOUTS.UPLOAD,
@@ -86,17 +79,6 @@ export const API_ENDPOINT_TIMEOUTS = {
   '/analytics/summary': API_TIMEOUTS.ANALYTICS,
   '/analytics/resume': API_TIMEOUTS.ANALYTICS,
   '/analytics/template': API_TIMEOUTS.ANALYTICS,
-  
-  // Subscription/Payment operations
-  '/subscriptions/current': API_TIMEOUTS.PAYMENT,
-  '/subscriptions/plans': API_TIMEOUTS.PAYMENT,
-  '/subscriptions/start-trial': API_TIMEOUTS.PAYMENT,
-  '/subscriptions/create-checkout-session': API_TIMEOUTS.PAYMENT,
-  '/subscriptions/success': API_TIMEOUTS.PAYMENT,
-  '/subscriptions/cancel': API_TIMEOUTS.PAYMENT,
-
-  '/subscriptions/billing-history': API_TIMEOUTS.PAYMENT,
-  '/subscriptions/update-payment-method': API_TIMEOUTS.PAYMENT,
   
   // Feedback operations
   '/feedback': API_TIMEOUTS.CRUD,
@@ -125,15 +107,6 @@ export const getTimeoutForEndpoint = (endpoint) => {
   
   // Default timeout for unmatched endpoints
   return API_TIMEOUTS.CRUD;
-};
-
-/**
- * Get timeout for API type
- * @param {string} type - The API type (AUTH, CRUD, UPLOAD, AI, etc.)
- * @returns {number} - Timeout in milliseconds
- */
-export const getTimeoutForType = (type) => {
-  return API_TIMEOUTS[type] || API_TIMEOUTS.CRUD;
 };
 
 /**

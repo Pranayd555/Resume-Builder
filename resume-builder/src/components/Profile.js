@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { authAPI, uploadAPI, apiHelpers } from '../services/api';
 import { toast } from 'react-toastify';
@@ -14,12 +14,55 @@ import {
   XMarkIcon,
   CameraIcon,
   PhotoIcon,
-  EyeIcon,
   ExclamationTriangleIcon,
   TrashIcon,
-  InformationCircleIcon,
-  LockClosedIcon
+  LockClosedIcon,
+  ArrowLeftIcon
 } from '@heroicons/react/24/outline';
+import { Badge, Button, Field, Input, Modal, PageHeader, Spinner, Textarea, cx } from './ui';
+
+// Sections listed in the side nav on large screens.
+const SECTIONS = [
+  { id: 'profile-details', label: 'Personal details' },
+  { id: 'profile-ai', label: 'AI tokens and key' },
+  { id: 'profile-security', label: 'Password' },
+  { id: 'profile-delete', label: 'Delete account' }
+];
+
+// One card on the profile page: a titled header and a body.
+function ProfileSection({ id, title, description, tone = 'default', children }) {
+  const titleId = `${id}-title`;
+  return (
+    <section
+      id={id}
+      aria-labelledby={titleId}
+      className={cx(
+        'scroll-mt-24 rounded-panel border bg-surface shadow-card',
+        tone === 'danger' ? 'border-danger/40' : 'border-line'
+      )}
+    >
+      <div className={cx('border-b px-5 py-4 sm:px-6', tone === 'danger' ? 'border-danger/20' : 'border-line')}>
+        <h2 id={titleId} className={cx('text-lg font-semibold', tone === 'danger' ? 'text-danger' : 'text-ink')}>
+          {title}
+        </h2>
+        {description && <p className="mt-1 text-sm text-ink-2">{description}</p>}
+      </div>
+      <div className="p-5 sm:p-6">{children}</div>
+    </section>
+  );
+}
+
+// A read-only label and value, used when the profile is not being edited.
+function DetailRow({ label, className, children }) {
+  return (
+    <div className={className}>
+      <dt className="text-sm text-ink-3">{label}</dt>
+      <dd className="mt-1 text-sm font-medium text-ink break-words">{children}</dd>
+    </div>
+  );
+}
+
+const notAdded = <span className="font-normal text-ink-3">Not added</span>;
 
 function Profile() {
   const navigate = useNavigate();
@@ -385,9 +428,9 @@ function Profile() {
         if (response.data.requiresEmailVerification) {
           setNewEmail(profile.email);
           setShowEmailVerification(true);
-          toast.info('Profile updated! Please check your new email for verification code.');
+          toast.info('Profile saved. Check your new email for a verification code.');
         } else {
-          toast.success('Profile updated successfully!');
+          toast.success('Profile saved');
         }
       } else {
         throw new Error(response.error || 'Failed to update profile');
@@ -468,7 +511,7 @@ function Profile() {
         setProfile(updatedProfile);
         setOriginalProfile(updatedProfile);
 
-        toast.success('Profile picture updated successfully!');
+        toast.success('Profile photo updated');
       } else {
         throw new Error(response.error || 'Failed to upload profile picture');
       }
@@ -533,7 +576,7 @@ function Profile() {
         setProfile(updatedProfile);
         setOriginalProfile(updatedProfile);
 
-        toast.success('Profile picture removed successfully!');
+        toast.success('Profile photo removed');
       } else {
         throw new Error(profileResponse.error || 'Failed to remove profile picture');
       }
@@ -572,7 +615,7 @@ function Profile() {
         setOriginalProfile(updatedProfile);
 
         setShowAvatarSelector(false);
-        toast.success('Avatar selected successfully!');
+        toast.success('Avatar updated');
       } else {
         throw new Error(response.error || 'Failed to save avatar');
       }
@@ -606,7 +649,7 @@ function Profile() {
           newPassword: '',
           confirmPassword: ''
         });
-        toast.success('Password changed successfully!');
+        toast.success('Password changed');
       } else {
         throw new Error(response.error || 'Failed to change password');
       }
@@ -641,7 +684,7 @@ function Profile() {
   const handleEmailVerificationSuccess = () => {
     setShowEmailVerification(false);
     setNewEmail('');
-    toast.success('Email verified successfully!');
+    toast.success('Email verified');
 
     // Update user data in localStorage and AuthContext
     const updatedUser = { ...user, isEmailVerified: true };
@@ -669,7 +712,7 @@ function Profile() {
       // Optionally send a new OTP if needed
       const response = await authAPI.resendOtp();
       if (response.success) {
-        toast.success('New verification code sent to your email!');
+        toast.success('We sent a new code to your email');
       }
     } catch (error) {
       console.error('Failed to show email verification modal:', error);
@@ -692,16 +735,10 @@ function Profile() {
         const user = profileResponse.data.user;
         updateAuthUser(user);
 
-        // Clear profile picture from local state
-        // const updatedProfile = {
-        //   ...profile,
-        //   geminiApiKey: ''
-        //   isOwn
-        // };
         setProfile(user);
         setOriginalProfile(user);
 
-        toast.success('Api key removed successfully!');
+        toast.success('API key removed');
       } else {
         throw new Error(profileResponse.error || 'Failed to remove api key');
       }
@@ -713,695 +750,612 @@ function Profile() {
     }
   }
 
-  return (
-    <div className="min-h-screen pt-16">
-      <div className="max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
-          <div className="flex items-center">
-            <button
-              onClick={handleBack}
-              className="mr-4 text-gray-600 dark:text-gray-200 hover:text-gray-900 dark:hover:text-gray-100 transition-colors group"
-            >
-              <svg className="w-5 h-5 sm:w-6 sm:h-6 transform group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-              </svg>
-            </button>
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Profile</h1>
-          </div>
-        </div>
+  const photoClickable = isEditing || !profile.profilePicture;
+  const fullName = `${profile.firstName || ''} ${profile.lastName || ''}`.trim();
 
-        {/* Profile Content */}
-        <div className="backdrop-blur-md bg-white/70 dark:bg-orange-50/80 rounded-2xl shadow-xl border border-white/20 dark:border-orange-200/30 p-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {/* Profile Picture */}
-            <div ref={profilePhotoRef} className="flex flex-col items-center">
-              <div
-                className={`relative group cursor-pointer transition-all duration-300 ${dragOver ? 'scale-105 shadow-2xl' : ''
-                  } ${(isEditing || !profile.profilePicture) ? 'cursor-pointer' : ''}`}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => (isEditing || !profile.profilePicture) && fileInputRef.current?.click()}
-              >
-                <div className={`w-40 h-40 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center shadow-lg overflow-hidden border-4 transition-all duration-300 ${dragOver ? 'border-blue-400 shadow-blue-400/50' : 'border-white/20'
-                  } backdrop-blur-sm`}>
-                  {profile.profilePicture ? (
-                    <div className="w-full h-full flex items-center justify-center bg-white dark:bg-orange-50/90 rounded-full">
-                      <img
-                        src={profile.profilePicture}
-                        alt="Profile"
-                        className="w-full h-full object-cover rounded-full transition-all duration-300 group-hover:scale-105"
-                        onError={(e) => {
-                          e.target.style.display = 'none';
-                          const fallback = e.target.nextElementSibling;
-                          if (fallback) fallback.style.display = 'flex';
-                        }}
-                      />
-                      <div className="w-full h-full bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-white text-2xl font-bold hidden">
-                        {user?.firstName?.[0]}{user?.lastName?.[0]}
-                      </div>
-                    </div>
+  const closePasswordModal = () => {
+    setShowPasswordModal(false);
+    setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  };
+
+  // Photo, its fallback initials and the upload / drop states
+  const avatarInner = (
+    <>
+      {profile.profilePicture ? (
+        <>
+          <img
+            src={profile.profilePicture}
+            alt="Profile"
+            className="h-full w-full rounded-full object-cover"
+            onError={(e) => {
+              e.target.style.display = 'none';
+              const fallback = e.target.nextElementSibling;
+              if (fallback) fallback.style.display = 'flex';
+            }}
+          />
+          <span className="hidden h-full w-full items-center justify-center rounded-full bg-accent-soft text-2xl font-semibold text-accent">
+            {user?.firstName?.[0]}{user?.lastName?.[0]}
+          </span>
+        </>
+      ) : (
+        <span className="flex flex-col items-center px-3 text-center text-ink-3">
+          <UserCircleIcon className="h-12 w-12" aria-hidden="true" />
+          {photoClickable && (
+            <span className="mt-1 text-xs leading-tight">
+              Upload or
+              <br />
+              drop a photo
+            </span>
+          )}
+        </span>
+      )}
+      {dragOver && (
+        <span className="absolute inset-0 flex flex-col items-center justify-center rounded-full bg-accent-soft/95 text-accent">
+          <PhotoIcon className="h-6 w-6" aria-hidden="true" />
+          <span className="mt-1 text-xs font-medium">Drop photo here</span>
+        </span>
+      )}
+      {uploading && (
+        <span className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 rounded-full bg-night/70 text-night-ink">
+          <Spinner />
+          <span className="text-xs font-medium">Uploading</span>
+        </span>
+      )}
+    </>
+  );
+
+  const avatarFrame = cx(
+    'relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 bg-raised',
+    'transition-colors duration-150 ease-out',
+    dragOver ? 'border-accent' : 'border-line'
+  );
+
+  return (
+    <div className="min-h-screen bg-canvas pt-16">
+      <div className={cx('mx-auto max-w-page px-4 py-8 sm:px-6 lg:py-10', isEditing && 'pb-28 lg:pb-28')}>
+        <Button variant="ghost" size="sm" icon={ArrowLeftIcon} onClick={handleBack} className="-ml-2 mb-5">
+          Resumes
+        </Button>
+
+        <PageHeader
+          eyebrow="Account"
+          title="Profile"
+          description="Your details, AI settings and account security."
+          actions={!isEditing && (
+            <Button icon={PencilIcon} onClick={() => setIsEditing(true)}>
+              Edit profile
+            </Button>
+          )}
+        />
+
+        <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+          {/* Section nav (large screens) */}
+          <nav aria-label="Profile sections" className="hidden lg:block">
+            <ul className="sticky top-24 space-y-1">
+              {SECTIONS.map((s) => (
+                <li key={s.id}>
+                  <a
+                    href={`#${s.id}`}
+                    className={cx(
+                      'block rounded-control px-3 py-2 text-sm transition-colors duration-150 ease-out hover:bg-raised',
+                      s.id === 'profile-delete' ? 'text-danger' : 'text-ink-2 hover:text-ink'
+                    )}
+                  >
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="min-w-0 space-y-6">
+            {/* Personal details */}
+            <ProfileSection
+              id="profile-details"
+              title="Personal details"
+              description="Used to fill in new resumes. Each resume keeps its own copy."
+            >
+              {/* Photo */}
+              <div ref={profilePhotoRef} className="flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+                <div onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+                  {photoClickable ? (
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className={cx(avatarFrame, 'cursor-pointer hover:border-line-strong')}
+                      aria-label={profile.profilePicture ? 'Change profile photo' : 'Upload a profile photo'}
+                    >
+                      {avatarInner}
+                    </button>
                   ) : (
-                    <div className="flex flex-col items-center">
-                      <UserCircleIcon className="w-20 h-20 text-white mb-2" />
-                      {(isEditing || !profile.profilePicture) && (
-                        <div className="text-white text-center">
-                          <p className="text-xs font-medium">Click to upload</p>
-                          <p className="text-xs opacity-75">or drag & drop</p>
-                        </div>
+                    <div className={avatarFrame}>{avatarInner}</div>
+                  )}
+                </div>
+
+                <div className="min-w-0 text-center sm:text-left">
+                  {fullName && <p className="text-base font-semibold text-ink">{fullName}</p>}
+                  {profile.email && <p className="text-sm text-ink-2 break-all">{profile.email}</p>}
+
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleProfilePictureChange}
+                    accept="image/*"
+                    className="hidden"
+                  />
+
+                  {(photoClickable || isEditing) && (
+                    <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+                      {photoClickable && (
+                        <Button
+                          size="sm"
+                          icon={CameraIcon}
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={uploading || savingAvatar}
+                          loading={uploading}
+                        >
+                          {uploading ? 'Uploading' : profile.profilePicture ? 'Change photo' : 'Upload photo'}
+                        </Button>
+                      )}
+
+                      {isEditing && (
+                        <Button
+                          size="sm"
+                          icon={UserCircleIcon}
+                          onClick={() => setShowAvatarSelector(true)}
+                          disabled={uploading || savingAvatar}
+                        >
+                          Choose avatar
+                        </Button>
+                      )}
+
+                      {isEditing && (profile.firstName || profile.lastName) && (
+                        <Button
+                          size="sm"
+                          icon={UserCircleIcon}
+                          onClick={() => {
+                            const name = `${profile.firstName || ''} ${profile.lastName || ''}`.trim();
+                            const colors = ['3B82F6', 'EC4899', '10B981', 'F59E0B', '8B5CF6', 'EF4444', '06B6D4', '84CC16'];
+                            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                            const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${randomColor}&color=ffffff&size=400&rounded=true&font-size=0.4`;
+                            handleAvatarSelection(avatarUrl);
+                          }}
+                          disabled={uploading || savingAvatar}
+                          loading={savingAvatar && !showAvatarSelector}
+                        >
+                          Use my initials
+                        </Button>
+                      )}
+
+                      {profile.profilePicture && isEditing && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          icon={TrashIcon}
+                          onClick={handleRemoveProfilePicture}
+                          disabled={uploading || savingAvatar}
+                          className="text-danger hover:text-danger"
+                        >
+                          Remove photo
+                        </Button>
                       )}
                     </div>
                   )}
-                  {profile.profilePicture && (
-                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all duration-300 flex items-center justify-center">
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <EyeIcon className="w-8 h-8 text-white" />
-                      </div>
-                    </div>
-                  )}
-                  {dragOver && (
-                    <div className="absolute inset-0 bg-blue-500 bg-opacity-20 rounded-full flex items-center justify-center">
-                      <div className="text-white text-center">
-                        <PhotoIcon className="w-8 h-8 mx-auto mb-2" />
-                        <p className="text-sm font-medium">Drop photo here</p>
-                      </div>
-                    </div>
+
+                  {photoClickable && (
+                    <p className="mt-2 text-xs text-ink-3">JPG or PNG, up to 5 MB. You can also drop a file on the photo.</p>
                   )}
                 </div>
-                {uploading && (
-                  <div className="absolute inset-0 bg-black bg-opacity-50 rounded-full flex items-center justify-center">
-                    <div className="flex flex-col items-center space-y-2">
-                      <div className="w-8 h-8 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                      <span className="text-white text-sm font-medium">Uploading...</span>
-                    </div>
-                  </div>
-                )}
               </div>
 
-              {/* Upload Controls */}
-              <div className="flex flex-col items-center space-y-3">
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleProfilePictureChange}
-                  accept="image/*"
-                  className="hidden"
-                />
-
-                {(isEditing || !profile.profilePicture) && (
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading || savingAvatar}
-                    className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
-                  >
-                    <CameraIcon className="w-4 h-4" />
-                    <span>{uploading ? 'Uploading...' : profile.profilePicture ? 'Change Photo' : 'Upload Photo'}</span>
-                  </button>
-                )}
-
-                {/* Avatar Selection Button */}
-                {isEditing && (
-                  <div className="flex flex-col space-y-2">
-                    <button
-                      onClick={() => setShowAvatarSelector(true)}
-                      disabled={uploading || savingAvatar}
-                      className="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
-                    >
-                      <UserCircleIcon className="w-4 h-4" />
-                      <span>{savingAvatar ? 'Saving...' : 'Choose Avatar'}</span>
-                    </button>
-
-                    {/* Personalized Avatar Button */}
-                    {(profile.firstName || profile.lastName) && (
-                      <button
-                        onClick={() => {
-                          const name = `${profile.firstName || ''} ${profile.lastName || ''}`.trim();
-                          const colors = ['3B82F6', 'EC4899', '10B981', 'F59E0B', '8B5CF6', 'EF4444', '06B6D4', '84CC16'];
-                          const randomColor = colors[Math.floor(Math.random() * colors.length)];
-                          const avatarUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${randomColor}&color=ffffff&size=400&rounded=true&font-size=0.4`;
-                          handleAvatarSelection(avatarUrl);
-                        }}
-                        disabled={uploading || savingAvatar}
-                        className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
-                      >
-                        <UserCircleIcon className="w-4 h-4" />
-                        <span>{savingAvatar ? 'Saving...' : 'Use My Initials'}</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-
-                {profile.profilePicture && isEditing && (
-                  <button
-                    onClick={handleRemoveProfilePicture}
-                    disabled={uploading || savingAvatar}
-                    className="text-red-600 hover:text-red-700 text-sm font-medium transition-colors flex items-center space-x-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <TrashIcon className="w-4 h-4" />
-                    <span>Remove Photo</span>
-                  </button>
-                )}
-
-                {/* Upload Requirements - Only show when editing */}
-                {isEditing && (
-                  <div className="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                    <div className="text-center">
-                      <p className="text-xs text-gray-600 font-medium">Upload Requirements</p>
-                      <p className="text-xs text-gray-500 mt-1">Maximum size: 5MB • Supported formats: JPG, PNG, JPEG</p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Profile Information */}
-            <div ref={profileFormRef} className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-900 mb-2">
-                    First Name <span className="text-red-500">*</span>
-                  </label>
-                  {isEditing ? (
-                    <div>
-                      <input
+              {/* Fields */}
+              <div ref={profileFormRef} className="mt-6 border-t border-line pt-6">
+                {isEditing ? (
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <Field label="First name" required error={errors.firstName}>
+                      <Input
                         type="text"
+                        autoComplete="given-name"
                         value={profile.firstName}
                         onChange={(e) => handleInputChange('firstName', e.target.value)}
                         onBlur={() => handleFieldBlur('firstName')}
-                        className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm text-gray-900 dark:text-gray-900 ${errors.firstName ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
-                          }`}
-                        placeholder="Enter your first name"
+                        placeholder="Your first name"
                       />
-                      {errors.firstName && (
-                        <p className="text-red-500 text-sm mt-1">{errors.firstName}</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-gray-900 font-medium">{profile.firstName}</p>
-                  )}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-900 mb-2">
-                    Last Name <span className="text-red-500">*</span>
-                  </label>
-                  {isEditing ? (
-                    <div>
-                      <input
+                    </Field>
+                    <Field label="Last name" required error={errors.lastName}>
+                      <Input
                         type="text"
+                        autoComplete="family-name"
                         value={profile.lastName}
                         onChange={(e) => handleInputChange('lastName', e.target.value)}
                         onBlur={() => handleFieldBlur('lastName')}
-                        className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm text-gray-900 dark:text-gray-900 ${errors.lastName ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
-                          }`}
-                        placeholder="Enter your last name"
+                        placeholder="Your last name"
                       />
-                      {errors.lastName && (
-                        <p className="text-red-500 text-sm mt-1">{errors.lastName}</p>
-                      )}
-                    </div>
-                  ) : (
-                    <p className="text-gray-900 font-medium">{profile.lastName}</p>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Email <span className="text-red-500">*</span>
-                </label>
-                {isEditing ? (
-                  <div>
-                    <input
-                      type="email"
-                      value={profile.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
-                      onBlur={() => handleFieldBlur('email')}
-                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm text-gray-900 dark:text-gray-900 placeholder-gray-500 dark:placeholder-gray-500 ${errors.email ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
-                        }`}
-                      placeholder="Enter your email address"
-                    />
-                    {errors.email && (
-                      <p className="text-red-500 text-sm mt-1">{errors.email}</p>
-                    )}
+                    </Field>
+                    <Field
+                      label="Email"
+                      required
+                      error={errors.email}
+                      hint="If you change it, we may ask you to verify the new address."
+                      className="sm:col-span-2"
+                    >
+                      <Input
+                        type="email"
+                        autoComplete="email"
+                        value={profile.email}
+                        onChange={(e) => handleInputChange('email', e.target.value)}
+                        onBlur={() => handleFieldBlur('email')}
+                        placeholder="you@example.com"
+                      />
+                    </Field>
+                    <Field label="Phone" optional error={errors.phone}>
+                      <Input
+                        type="tel"
+                        value={profile.phone}
+                        inputMode="tel"
+                        autoComplete="tel"
+                        onChange={(e) => handleInputChange('phone', sanitizePhoneInput(e.target.value))}
+                        onBlur={() => handleFieldBlur('phone')}
+                        placeholder="+91 98765 43210"
+                      />
+                    </Field>
+                    <Field label="Location" optional>
+                      <Input
+                        type="text"
+                        value={profile.location}
+                        onChange={(e) => handleInputChange('location', e.target.value)}
+                        placeholder="City, state"
+                      />
+                    </Field>
+                    <Field label="Bio" optional className="sm:col-span-2">
+                      <Textarea
+                        value={profile.bio}
+                        onChange={(e) => handleInputChange('bio', e.target.value)}
+                        rows={3}
+                        placeholder="A line or two about yourself"
+                      />
+                    </Field>
                   </div>
                 ) : (
-                  <div className="space-y-1">
-                    <p className="text-gray-900 font-medium">{profile.email}</p>
-                    {emailVerificationStatus && (
-                      <div className="flex items-center justify-between">
-                        {emailVerificationStatus.isEmailVerified ? (
-                          <div className="flex items-center space-x-1 text-green-600">
-                            <CheckIcon className="w-3 h-3" />
-                            <span className="text-xs font-medium">Verified</span>
-                          </div>
-                        ) : (
-                          <div className="flex items-center space-x-2">
-                            <div className="flex items-center space-x-1 text-orange-600">
-                              <ExclamationTriangleIcon className="w-3 h-3" />
-                              <span className="text-xs font-medium">Unverified</span>
-                            </div>
-                            <button
-                              onClick={handleVerifyEmail}
-                              className="text-orange-600 hover:text-orange-700 text-xs underline transition-colors duration-200"
-                            >
-                              Verify
-                            </button>
-                          </div>
+                  <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <DetailRow label="First name">{profile.firstName || notAdded}</DetailRow>
+                    <DetailRow label="Last name">{profile.lastName || notAdded}</DetailRow>
+                    <DetailRow label="Email" className="sm:col-span-2">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="break-all">{profile.email}</span>
+                        {emailVerificationStatus && (
+                          emailVerificationStatus.isEmailVerified ? (
+                            <Badge tone="success">
+                              <CheckIcon className="h-3 w-3" aria-hidden="true" />
+                              Verified
+                            </Badge>
+                          ) : (
+                            <>
+                              <Badge tone="warning">
+                                <ExclamationTriangleIcon className="h-3 w-3" aria-hidden="true" />
+                                Not verified
+                              </Badge>
+                              <Button variant="link" className="text-sm" onClick={handleVerifyEmail}>
+                                Verify email
+                              </Button>
+                            </>
+                          )
                         )}
-                      </div>
-                    )}
-                  </div>
+                      </span>
+                    </DetailRow>
+                    <DetailRow label="Phone">{profile.phone || notAdded}</DetailRow>
+                    <DetailRow label="Location">{profile.location || notAdded}</DetailRow>
+                    <DetailRow label="Bio" className="sm:col-span-2">
+                      {profile.bio ? <span className="whitespace-pre-line font-normal leading-relaxed">{profile.bio}</span> : notAdded}
+                    </DetailRow>
+                  </dl>
                 )}
               </div>
+            </ProfileSection>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Phone <span className="text-gray-400 font-normal">(optional)</span>
-                </label>
-                {isEditing ? (
-                  <div>
-                    <input
-                      type="tel"
-                      value={profile.phone}
-                      inputMode="tel"
-                      autoComplete="tel"
-                      onChange={(e) => handleInputChange('phone', sanitizePhoneInput(e.target.value))}
-                      onBlur={() => handleFieldBlur('phone')}
-                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm text-gray-900 dark:text-gray-900 placeholder-gray-500 dark:placeholder-gray-500 ${errors.phone ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
-                        }`}
-                      placeholder="+91 98765 43210"
-                    />
-                    {errors.phone && (
-                      <p className="text-red-500 text-sm mt-1">{errors.phone}</p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-gray-900 font-medium">{profile.phone}</p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Location
-                </label>
-                {isEditing ? (
-                  <input
-                    type="text"
-                    value={profile.location}
-                    onChange={(e) => handleInputChange('location', e.target.value)}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm text-gray-900 dark:text-gray-900"
-                    placeholder="Enter your location (optional)"
-                  />
-                ) : (
-                  <p className="text-gray-900 font-medium">{profile.location ||
-                    <span className="text-gray-500 italic">No location provided</span>}</p>
-                )}
-              </div>
-
-              {/* AI token balance (read-only, so a heading rather than a form label) */}
-              <section aria-labelledby="profile-ai-tokens-heading">
-                <h3 id="profile-ai-tokens-heading" className="block text-sm font-medium text-gray-700 mb-2">
-                  AI Tokens
+            {/* AI tokens, own key and model */}
+            <ProfileSection
+              id="profile-ai"
+              title="AI tokens and key"
+              description="1 token = 1 AI action. With your own Gemini API key, AI actions run on that key instead."
+            >
+              <section aria-labelledby="profile-ai-tokens-heading" className="rounded-card border border-line bg-raised p-4">
+                <h3 id="profile-ai-tokens-heading" className="font-mono text-xs uppercase tracking-[0.14em] text-ink-3">
+                  AI tokens
                 </h3>
-                <div className="text-gray-900 font-medium" data-testid="profile-token-balance">
+                <div className="mt-2 text-ink" data-testid="profile-token-balance">
                   {user.isOwnApiKey ? (
                     <>
-                      <span className="block">Not used: AI actions run on your own Gemini API key</span>
-                      <span className="block text-sm text-gray-500 font-normal">
+                      <span className="block text-sm font-medium">Not used: AI actions run on your own Gemini API key</span>
+                      <span className="mt-1 block text-sm tabular-nums text-ink-2">
                         {`Balance kept for later: ${balance.total} (${balance.purchased} purchased + ${balance.bonus} bonus)`}
                       </span>
                     </>
                   ) : (
                     <>
-                      <span className="block">{`${balance.total} ${balance.total === 1 ? 'token' : 'tokens'}`}</span>
-                      <span className="block text-sm text-gray-500 font-normal">
-                        {`${balance.purchased} purchased (refundable) + ${balance.bonus} bonus`}
+                      <span className="block text-2xl font-semibold tabular-nums">{`${balance.total} ${balance.total === 1 ? 'token' : 'tokens'}`}</span>
+                      <span className="mt-1 block text-sm tabular-nums text-ink-2">
+                        {`${balance.purchased} purchased + ${balance.bonus} bonus`}
                       </span>
                     </>
                   )}
                 </div>
               </section>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Gemini API Key
-                </label>
+              <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
                 {isEditing && !user.isOwnApiKey ? (
-                  <div>
-                    <input
+                  <Field label="Gemini API key" optional error={errors.geminiApiKey} className="sm:col-span-2">
+                    <Input
                       type="text"
+                      autoComplete="off"
+                      spellCheck={false}
                       value={profile.geminiApiKey}
                       onChange={(e) => handleInputChange('geminiApiKey', e.target.value)}
-                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm text-gray-900 dark:text-gray-900 ${errors.geminiApiKey ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
-                        }`}
-                      placeholder="Enter your API Key (optional)"
+                      placeholder="AIza..."
                     />
-                    {errors.geminiApiKey && (
-                      <p className="text-red-500 text-sm mt-1">{errors.geminiApiKey}</p>
-                    )}
-                  </div>
+                  </Field>
                 ) : (
-                  <p className="flex flex-wrap items-center gap-2 text-gray-900 leading-relaxed">
-                    <span className="break-all">
-                      {profile.geminiApiKey || (
-                        <>
-                        <span className="text-gray-500 italic">No key provided</span>
-                        
-                        <p className="pt-2">
-                          <Link
-                            to="/byok"
-                            className="text-blue-600 hover:underline"
+                  <dl className="sm:col-span-2">
+                    <DetailRow label="Gemini API key">
+                      {profile.geminiApiKey ? (
+                        <span className="flex flex-wrap items-center gap-2">
+                          <span className="break-all font-normal">{profile.geminiApiKey}</span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={TrashIcon}
+                            onClick={deleteApiKey}
+                            disabled={uploading}
+                            className="text-danger hover:text-danger"
                           >
-                            Don't have an API key? Get one here
-                          </Link>
-                        </p>
-                      </>
+                            Remove key
+                          </Button>
+                        </span>
+                      ) : (
+                        <span className="flex flex-col items-start gap-1">
+                          {notAdded}
+                          <Button variant="link" to="/byok" className="text-sm font-normal">
+                            How to get a Gemini API key
+                          </Button>
+                        </span>
                       )}
-                    </span>
-                    {profile.geminiApiKey ? <TrashIcon onClick={deleteApiKey} className="w-4 h-4 shrink-0 cursor-pointer text-red-600 hover:text-red-700" /> : ''}
-                  </p>
+                    </DetailRow>
+                  </dl>
                 )}
-              </div>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Gemini Model Name
-                </label>
                 {isEditing ? (
-                  <div>
-                    <input
+                  <Field
+                    label="Gemini model"
+                    optional
+                    error={errors.geminiModel}
+                    hint={`Leave empty to use ${DEFAULT_GEMINI_MODEL}.`}
+                    className="sm:col-span-2"
+                  >
+                    <Input
                       type="text"
+                      autoComplete="off"
+                      spellCheck={false}
                       value={profile.geminiModel}
                       onChange={(e) => handleInputChange('geminiModel', e.target.value)}
                       onBlur={() => handleFieldBlur('geminiModel')}
-                      className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm text-gray-900 dark:text-gray-900 ${errors.geminiModel ? 'border-red-500 focus:ring-red-500' : 'border-gray-300'
-                        }`}
-                      placeholder={`Example: ${DEFAULT_GEMINI_MODEL} (optional)`}
+                      placeholder={`Example: ${DEFAULT_GEMINI_MODEL}`}
                     />
-                    {errors.geminiModel && (
-                      <p className="text-red-500 text-sm mt-1">{errors.geminiModel}</p>
-                    )}
-                  </div>
+                  </Field>
                 ) : (
-                  <p className="text-gray-900 leading-relaxed break-all">
-                    {profile.geminiModel || (
-                      <span className="text-gray-500 italic">Default ({DEFAULT_GEMINI_MODEL})</span>
-                    )}
-                  </p>
+                  <dl className="sm:col-span-2">
+                    <DetailRow label="Gemini model">
+                      {profile.geminiModel ? (
+                        <span className="break-all">{profile.geminiModel}</span>
+                      ) : (
+                        <span className="font-normal text-ink-3">Default ({DEFAULT_GEMINI_MODEL})</span>
+                      )}
+                    </DetailRow>
+                  </dl>
                 )}
               </div>
+            </ProfileSection>
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Bio
-                </label>
-                {isEditing ? (
-                  <textarea
-                    value={profile.bio}
-                    onChange={(e) => handleInputChange('bio', e.target.value)}
-                    rows={3}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200 bg-white/80 backdrop-blur-sm resize-none text-gray-900 dark:text-gray-900"
-                    placeholder="Tell us about yourself (optional)"
-                  />
-                ) : (
-                  <p className="text-gray-900 leading-relaxed">{profile.bio || <span className="text-gray-500 italic">No bio provided</span>}</p>
-                )}
-              </div>
-            </div>
-          </div>
+            {/* Password */}
+            <ProfileSection id="profile-security" title="Password" description="Change the password you use to sign in.">
+              <Button icon={LockClosedIcon} onClick={() => setShowPasswordModal(true)}>
+                Change password
+              </Button>
+            </ProfileSection>
 
-          {/* Action Buttons */}
-          <div className="mt-8 pt-6 border-t border-gray-200">
-            {!isEditing ? (
-              <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                <button
-                  onClick={() => setIsEditing(true)}
-                  className="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-all duration-200 shadow-lg hover:shadow-xl flex items-center justify-center space-x-2 min-w-[140px]"
-                >
-                  <PencilIcon className="w-5 h-5 flex-shrink-0" />
-                  <span className="whitespace-nowrap">Edit Profile</span>
-                </button>
-                <button
-                  onClick={() => setShowPasswordModal(true)}
-                  className="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl flex items-center justify-center space-x-2 min-w-[160px]"
-                >
-                  <LockClosedIcon className="w-5 h-5 flex-shrink-0" />
-                  <span className="whitespace-nowrap">Change Password</span>
-                </button>
-                <button
-                  onClick={() => setShowDeleteModal(true)}
-                  className="bg-red-600 text-white px-6 py-3 rounded-lg hover:bg-red-700 transition-all duration-200 shadow-lg hover:shadow-xl flex items-center justify-center space-x-2 min-w-[150px]"
-                >
-                  <TrashIcon className="w-5 h-5 flex-shrink-0" />
-                  <span className="whitespace-nowrap">Delete Account</span>
-                </button>
-              </div>
-            ) : (
-              <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                <button
-                  onClick={handleCancel}
-                  disabled={loading}
-                  className="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 min-w-[120px]"
-                >
-                  <XMarkIcon className="w-5 h-5 flex-shrink-0" />
-                  <span className="whitespace-nowrap">Cancel</span>
-                </button>
-                <button
-                  onClick={handleSave}
-                  disabled={loading}
-                  className="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2 min-w-[120px]"
-                >
-                  {loading ? (
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin flex-shrink-0"></div>
-                  ) : (
-                    <CheckIcon className="w-5 h-5 flex-shrink-0" />
-                  )}
-                  <span className="whitespace-nowrap">{loading ? 'Saving...' : 'Save'}</span>
-                </button>
-              </div>
-            )}
+            {/* Danger zone */}
+            <ProfileSection
+              id="profile-delete"
+              tone="danger"
+              title="Delete account"
+              description="Permanently removes your profile, all your resumes and all uploaded files. This cannot be undone."
+            >
+              <Button variant="danger" icon={TrashIcon} onClick={() => setShowDeleteModal(true)}>
+                Delete account
+              </Button>
+            </ProfileSection>
           </div>
         </div>
-
-        {/* Password Change Modal */}
-        {showPasswordModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-              <h3 className="text-lg font-semibold mb-4 text-gray-700 dark:text-gray-900">Change Password</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-900 mb-1">
-                    Current Password
-                  </label>
-                  <input
-                    type="password"
-                    value={passwordData.currentPassword}
-                    onChange={(e) => handlePasswordChange('currentPassword', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
-                    placeholder="Enter current password"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-900 mb-1">
-                    New Password
-                  </label>
-                  <input
-                    type="password"
-                    value={passwordData.newPassword}
-                    onChange={(e) => handlePasswordChange('newPassword', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
-                    placeholder="Enter new password"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-900 mb-1">
-                    Confirm New Password
-                  </label>
-                  <input
-                    type="password"
-                    value={passwordData.confirmPassword}
-                    onChange={(e) => handlePasswordChange('confirmPassword', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 dark:text-gray-900 bg-white dark:bg-white"
-                    placeholder="Confirm new password"
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end space-x-3 mt-6">
-                <button
-                  onClick={() => {
-                    setShowPasswordModal(false);
-                    setPasswordData({ currentPassword: '', newPassword: '', confirmPassword: '' });
-                  }}
-                  disabled={loading}
-                  className="px-4 py-2 text-gray-600 hover:text-gray-800 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleChangePassword}
-                  disabled={loading || !passwordData.currentPassword || !passwordData.newPassword || !passwordData.confirmPassword}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
-                >
-                  {loading ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  ) : (
-                    <CheckIcon className="w-4 h-4" />
-                  )}
-                  <span>{loading ? 'Changing...' : 'Change Password'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Delete Account Modal */}
-        {showDeleteModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-            <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-              <div className="flex items-center mb-4">
-                <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center mr-4">
-                  <ExclamationTriangleIcon className="w-6 h-6 text-red-600" />
-                </div>
-                <h3 className="text-lg font-semibold text-gray-900">Delete Account</h3>
-              </div>
-              <div className="mb-6">
-                <p className="text-gray-600 mb-4">
-                  Are you sure you want to delete your account? This action cannot be undone and will permanently remove all your data, including:
-                </p>
-                <ul className="list-disc list-inside text-gray-600 space-y-1">
-                  <li>Your profile information</li>
-                  <li>All your resumes</li>
-                  <li>All uploaded files</li>
-                </ul>
-              </div>
-              <div className="flex justify-end space-x-3">
-                <button
-                  onClick={() => setShowDeleteModal(false)}
-                  disabled={loading}
-                  className="px-4 py-2 text-gray-600 hover:text-gray-800 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleDeleteAccount}
-                  disabled={loading}
-                  className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
-                >
-                  {loading ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  ) : (
-                    <TrashIcon className="w-4 h-4" />
-                  )}
-                  <span>{loading ? 'Deleting...' : 'Delete Account'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Avatar Selection Modal */}
-        {showAvatarSelector && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white rounded-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center">
-                    <UserCircleIcon className="w-6 h-6 text-purple-600" />
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900">Choose Professional Avatar</h3>
-                </div>
-                <button
-                  onClick={() => setShowAvatarSelector(false)}
-                  className="text-gray-400 hover:text-gray-600 transition-colors"
-                >
-                  <XMarkIcon className="w-6 h-6" />
-                </button>
-              </div>
-
-              <div className="mb-4">
-                <p className="text-gray-600 text-sm">
-                  Choose from our collection of colorful professional avatars. These high-quality icons are perfect for maintaining a professional appearance across your resume and profile.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                {professionalAvatars.map((avatar) => (
-                  <div key={avatar.id} className="group relative">
-                    <button
-                      onClick={() => handleAvatarSelection(avatar.url)}
-                      disabled={savingAvatar}
-                      className="w-full aspect-square bg-gradient-to-br from-blue-50 to-purple-50 rounded-xl border-2 border-gray-200 hover:border-purple-400 transition-all duration-300 overflow-hidden group-hover:scale-105 group-hover:shadow-xl p-4 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <div className="w-full h-full flex items-center justify-center">
-                        <img
-                          src={avatar.url}
-                          alt={avatar.name}
-                          className="w-full h-full object-contain"
-                          onError={(e) => {
-                            // Fallback to a simple colored circle with initials if image fails
-                            e.target.style.display = 'none';
-                            const fallback = e.target.nextElementSibling;
-                            if (fallback) fallback.style.display = 'flex';
-                          }}
-                        />
-                        <div
-                          className="w-full h-full bg-gradient-to-br from-blue-400 to-purple-500 rounded-lg flex items-center justify-center text-white font-bold text-lg hidden"
-                          style={{ display: 'none' }}
-                        >
-                          {avatar.name.split(' ').map(n => n[0]).join('')}
-                        </div>
-                      </div>
-                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-10 transition-all duration-300 rounded-xl flex items-center justify-center">
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                          <div className="bg-white rounded-full p-2 shadow-lg">
-                            <CheckIcon className="w-6 h-6 text-purple-600" />
-                          </div>
-                        </div>
-                      </div>
-                      {savingAvatar && (
-                        <div className="absolute inset-0 bg-white bg-opacity-80 rounded-xl flex items-center justify-center">
-                          <div className="flex flex-col items-center space-y-2">
-                            <div className="w-6 h-6 border-2 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
-                            <span className="text-xs text-purple-600 font-medium">Saving...</span>
-                          </div>
-                        </div>
-                      )}
-                    </button>
-                    <p className="text-xs text-gray-500 text-center mt-2 truncate px-1">{avatar.name}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-6 pt-4 border-t border-gray-200">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-2 text-sm text-gray-500">
-                    <InformationCircleIcon className="w-4 h-4" />
-                    <span>Professional avatars from Flaticon</span>
-                  </div>
-                  <button
-                    onClick={() => setShowAvatarSelector(false)}
-                    className="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Email Verification Modal */}
-        <EmailVerification
-          isOpen={showEmailVerification}
-          onClose={handleSkipEmailVerification}
-          email={newEmail}
-          onVerificationSuccess={handleEmailVerificationSuccess}
-          onSkip={handleSkipEmailVerification}
-          type={newEmail === user?.email ? "profile-verification" : "email-change"}
-          showSkip={true}
-        />
       </div>
+
+      {/* Save / cancel bar while editing */}
+      {isEditing && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-canvas">
+          <div className="mx-auto flex max-w-page items-center justify-between gap-3 px-4 py-3 sm:px-6">
+            <p className="hidden text-sm text-ink-2 sm:block">Editing your profile. Changes are not saved yet.</p>
+            <div className="flex flex-1 items-center justify-end gap-2 sm:flex-none">
+              <Button icon={XMarkIcon} onClick={handleCancel} disabled={loading}>
+                Cancel
+              </Button>
+              <Button variant="brand" icon={CheckIcon} onClick={handleSave} loading={loading}>
+                {loading ? 'Saving' : 'Save changes'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change password */}
+      <Modal
+        open={showPasswordModal}
+        onClose={closePasswordModal}
+        dismissible={!loading}
+        title="Change password"
+        size="sm"
+        footer={(
+          <>
+            <Button onClick={closePasswordModal} disabled={loading}>
+              Cancel
+            </Button>
+            <Button
+              variant="brand"
+              icon={CheckIcon}
+              onClick={handleChangePassword}
+              loading={loading}
+              disabled={!passwordData.currentPassword || !passwordData.newPassword || !passwordData.confirmPassword}
+            >
+              {loading ? 'Changing' : 'Change password'}
+            </Button>
+          </>
+        )}
+      >
+        <div className="space-y-4">
+          <Field label="Current password">
+            <Input
+              type="password"
+              autoComplete="current-password"
+              value={passwordData.currentPassword}
+              onChange={(e) => handlePasswordChange('currentPassword', e.target.value)}
+            />
+          </Field>
+          <Field label="New password" hint="At least 8 characters.">
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={passwordData.newPassword}
+              onChange={(e) => handlePasswordChange('newPassword', e.target.value)}
+            />
+          </Field>
+          <Field label="Confirm new password">
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={passwordData.confirmPassword}
+              onChange={(e) => handlePasswordChange('confirmPassword', e.target.value)}
+            />
+          </Field>
+        </div>
+      </Modal>
+
+      {/* Delete account */}
+      <Modal
+        open={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        dismissible={!loading}
+        title="Delete your account?"
+        size="sm"
+        footer={(
+          <>
+            <Button onClick={() => setShowDeleteModal(false)} disabled={loading}>
+              Cancel
+            </Button>
+            <Button variant="danger" icon={TrashIcon} onClick={handleDeleteAccount} loading={loading}>
+              {loading ? 'Deleting' : 'Delete account'}
+            </Button>
+          </>
+        )}
+      >
+        <p className="text-sm text-ink-2">
+          This cannot be undone. It permanently removes all your data, including:
+        </p>
+        <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-ink-2">
+          <li>Your profile information</li>
+          <li>All your resumes</li>
+          <li>All uploaded files</li>
+        </ul>
+      </Modal>
+
+      {/* Choose an avatar */}
+      <Modal
+        open={showAvatarSelector}
+        onClose={() => setShowAvatarSelector(false)}
+        dismissible={!savingAvatar}
+        title="Choose an avatar"
+        description="Pick an illustration to use instead of a photo."
+        size="lg"
+        footer={(
+          <>
+            <p className="flex items-center gap-2 text-xs text-ink-3 sm:mr-auto">
+              {savingAvatar ? (
+                <>
+                  <Spinner size="sm" />
+                  Saving avatar
+                </>
+              ) : (
+                'Avatars from Flaticon'
+              )}
+            </p>
+            <Button onClick={() => setShowAvatarSelector(false)} disabled={savingAvatar}>
+              Cancel
+            </Button>
+          </>
+        )}
+      >
+        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+          {professionalAvatars.map((avatar) => {
+            const selected = profile.profilePicture === avatar.url;
+            return (
+              <li key={avatar.id}>
+                <button
+                  type="button"
+                  onClick={() => handleAvatarSelection(avatar.url)}
+                  disabled={savingAvatar}
+                  aria-label={`Use avatar: ${avatar.name}`}
+                  aria-pressed={selected}
+                  className={cx(
+                    'relative block aspect-square w-full overflow-hidden rounded-card border p-3',
+                    'transition-colors duration-150 ease-out disabled:cursor-not-allowed disabled:opacity-50',
+                    selected ? 'border-accent bg-accent-soft' : 'border-line bg-canvas hover:border-line-strong hover:bg-raised'
+                  )}
+                >
+                  <img
+                    src={avatar.url}
+                    alt=""
+                    className="h-full w-full object-contain"
+                    onError={(e) => {
+                      // Fall back to initials if the image fails
+                      e.target.style.display = 'none';
+                      const fallback = e.target.nextElementSibling;
+                      if (fallback) fallback.style.display = 'flex';
+                    }}
+                  />
+                  <span
+                    className="h-full w-full items-center justify-center rounded-control bg-accent-soft text-lg font-semibold text-accent"
+                    style={{ display: 'none' }}
+                  >
+                    {avatar.name.split(' ').map(n => n[0]).join('')}
+                  </span>
+                  {selected && (
+                    <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-accent-fg">
+                      <CheckIcon className="h-3 w-3" aria-hidden="true" />
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </Modal>
+
+      {/* Email verification */}
+      <EmailVerification
+        isOpen={showEmailVerification}
+        onClose={handleSkipEmailVerification}
+        email={newEmail}
+        onVerificationSuccess={handleEmailVerificationSuccess}
+        onSkip={handleSkipEmailVerification}
+        type={newEmail === user?.email ? "profile-verification" : "email-change"}
+        showSkip={true}
+      />
     </div>
   );
 }

@@ -7,26 +7,18 @@
     "npm": ">=8.0.0"
   },
   "dependencies": {
-    "@ckeditor/ckeditor5-react": "^11.0.0",
-    "@headlessui/react": "^2.2.9",
     "@heroicons/react": "^2.2.0",
-    "@lottiefiles/dotlottie-web": "^0.51.1",
-    "@radix-ui/react-dialog": "^1.1.15",
     "axios": "^1.6.0",
     "dompurify": "^3.3.3",
-    "framer-motion": "^12.23.24",
     "lottie-react": "^2.4.1",
     "pdfjs-dist": "^4.0.379",
     "react": "^19.1.0",
-    "react-awesome-reveal": "^4.3.1",
     "react-color": "^2.19.3",
     "react-datepicker": "^8.7.0",
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.3",
     "react-scripts": "5.0.1",
-    "react-toastify": "^10.0.0",
-    "sweetalert2": "^11.26.3",
-    "swiper": "^11.2.10"
+    "react-toastify": "^10.0.0"
   },
   "scripts": {
     "start": "craco start",

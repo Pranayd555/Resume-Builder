@@ -1,7 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import Header from './Header';
 import RouteSeo from './RouteSeo';
+import { PUBLIC_ROUTES } from '../constants/routes';
+
+// Public pages render their own PublicHeader, so the app header never shows there.
+const PUBLIC_PATHS = new Set(Object.values(PUBLIC_ROUTES));
 
 // notFound: set on the catch-all route so unknown URLs get noindex.
 const Layout = ({ children, notFound = false }) => {
@@ -18,7 +22,6 @@ const Layout = ({ children, notFound = false }) => {
     '/cancellation-refunds',
     '/shipping',
     '/contact-us',
-    '/feedback',
     '/admin-login',
     '/admin/dashboard',
     '/admin/users',
@@ -31,7 +34,16 @@ const Layout = ({ children, notFound = false }) => {
     '/admin/settings'
   ];
   
-  const shouldShowHeader = !routesWithoutHeader.includes(location.pathname);
+  const isPublic = notFound || PUBLIC_PATHS.has(location.pathname);
+  const shouldShowHeader = !isPublic && !routesWithoutHeader.includes(location.pathname);
+
+  // Every page in this layout, public or signed in, uses the "paper" theme:
+  // warm paper in light mode, navy in dark mode (src/styles/tokens.css).
+  // The admin area has its own layout and is not affected.
+  useEffect(() => {
+    document.body.classList.add('paper');
+    return () => document.body.classList.remove('paper');
+  }, []);
 
   return (
     <>

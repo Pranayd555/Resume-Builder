@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import AnimatedBackground from './AnimatedBackground';
 import AILoader from './annimations/AILoader';
-import ResumePreviewLoader from './annimations/ResumePreviewLoader';
 import { apiHelpers, resumeAPI } from '../services/api';
 import CustomCKEditorComponent from './customCkeditor';
+import { ArrowLeftIcon, DocumentArrowDownIcon } from '@heroicons/react/24/outline';
+import { Button, Modal, PageHeader } from './ui';
 
 const CreateTemplate = () => {
 	const navigate = useNavigate();
@@ -79,7 +79,7 @@ const CreateTemplate = () => {
 				const response = await resumeAPI.getDraftTemplate();
 				if (response.success && response.data && response.data.content) {
 					setTemplateContent(response.data.content);
-					toast.success('Draft loaded successfully');
+					toast.success('Draft loaded');
 				}
 			} catch (error) {
 				console.error('Error fetching draft:', error);
@@ -93,17 +93,17 @@ const CreateTemplate = () => {
 
 	const handleSaveDraft = async () => {
 		if (!templateContent || templateContent.trim() === '') {
-			toast.error('Cannot save empty template');
+			toast.error('The template is empty. Add some content first.');
 			return;
 		}
 
 		setIsSavingDraft(true);
 		try {
 			await resumeAPI.saveDraftTemplate({ content: templateContent });
-			toast.success('Draft saved successfully');
+			toast.success('Draft saved');
 		} catch (error) {
 			console.error('Error saving draft:', error);
-			toast.error('Failed to save draft');
+			toast.error('Could not save the draft. Try again.');
 		} finally {
 			setIsSavingDraft(false);
 		}
@@ -111,7 +111,7 @@ const CreateTemplate = () => {
 
 	const handleGeneratePDF = async () => {
 		if (!templateContent || templateContent.trim() === '') {
-			toast.error('Please add some content to your template before generating PDF');
+			toast.error('Add some content to the template before generating a PDF.');
 			return;
 		}
 
@@ -161,7 +161,7 @@ const CreateTemplate = () => {
 			document.body.removeChild(a);
 
 			// Show success message
-			toast.success('PDF generated successfully!');
+			toast.success('PDF ready');
 		} catch (error) {
 			console.error('Error generating PDF:', error);
 			const errorMessage = apiHelpers.formatError(error);
@@ -188,117 +188,72 @@ const CreateTemplate = () => {
 	};
 
 	return (
-		<div className="min-h-screen relative">
-			<AnimatedBackground />
-			<div className="relative z-10 container mx-auto px-4 pt-20 pb-8">
-				<div className="max-w-6xl mx-auto">
-					{/* Back Button */}
-					<div className="flex items-center gap-3 mb-6">
-						<button
-							onClick={handleBackToDashboard}
-							className="flex items-center gap-2 text-gray-600 dark:text-gray-200 hover:text-gray-800 dark:hover:text-gray-100 transition-colors font-medium group"
-						>
-							<svg className="w-5 h-5 sm:w-6 sm:h-6 transform group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-								<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-							</svg>
-							<span className="text-sm sm:text-base">Back to Dashboard</span>
-						</button>
-					</div>
+		<div className="min-h-screen bg-canvas pt-16">
+			<div className="mx-auto max-w-page px-4 py-8 sm:px-6 lg:py-10">
+				<button
+					type="button"
+					onClick={handleBackToDashboard}
+					className="mb-5 inline-flex items-center gap-1.5 text-sm text-ink-2 transition-colors duration-150 ease-out hover:text-ink"
+				>
+					<ArrowLeftIcon className="h-4 w-4" aria-hidden="true" />
+					Resumes
+				</button>
 
-					<h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 bg-clip-text text-transparent mb-4">
-						Create Your Own Template
-					</h1>
-					<p className="dark:text-white/80 text-gray-600 text-base sm:text-lg mb-4">
-						This is where you will create your custom resume template. Use the editor below to design your template.
-					</p>
-					<div className="block text-sm font-medium text-gray-900 dark:text-gray-900 mb-2">
-						<CustomCKEditorComponent
-							value={templateContent}
-							onChange={setTemplateContent}
-							placeholder="Start designing your template here..."
-							configType="pro"
-							showAIButton={true}
-							isProMode={true}
-							onAIContentChange={handleAIContentChange}
-							onAILoading={handleAILoading}
-						/>
-					</div>
+				<PageHeader
+					eyebrow="Templates"
+					title="Create a template"
+					description="Design your own resume layout in the editor. Save it as a draft to come back later, or generate a PDF."
+				/>
 
-					<div className="mt-6 flex justify-center gap-4">
-						<button
-							onClick={handleSaveDraft}
-							disabled={isSavingDraft || isGeneratingPDF}
-							className={`px-8 py-3 rounded-lg font-semibold text-white transition-all duration-200 flex items-center space-x-2 ${isSavingDraft
-								? 'bg-gray-400' : 'bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 hover:shadow-lg transform hover:scale-105'
-								}`}
-						>
-							{isSavingDraft ? (
-								<>
-									<svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-										<circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-										<path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-									</svg>
-									Saving...
-								</>
-							) : (
-								<>
-									<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
-									</svg>
-									<span>Save Draft</span>
-								</>
-							)}
-						</button>
+				<div className="text-sm text-ink">
+					<CustomCKEditorComponent
+						value={templateContent}
+						onChange={setTemplateContent}
+						placeholder="Start designing your template here"
+						configType="pro"
+						showAIButton={true}
+						isProMode={true}
+						onAIContentChange={handleAIContentChange}
+						onAILoading={handleAILoading}
+					/>
+				</div>
 
-						<button
-							onClick={handleGeneratePDF}
-							disabled={isGeneratingPDF || isSavingDraft}
-							className={`px-8 py-3 rounded-lg font-semibold text-white transition-all duration-200 flex items-center space-x-2 ${isGeneratingPDF
-								? 'bg-gray-400 cursor-not-allowed'
-								: 'bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 hover:shadow-lg transform hover:scale-105'
-								}`}
-						>
-							{isGeneratingPDF ? (
-								<>
-									<svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-										<circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-										<path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-									</svg>
-									Generating PDF...
-								</>
-							) : (
-								<>
-									<svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-										<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-									</svg>
-									<span>Generate PDF</span>
-								</>
-							)}
-						</button>
-					</div>
+				<div className="mt-6 flex flex-col-reverse gap-2 border-t border-line pt-6 sm:flex-row sm:justify-end">
+					<Button
+						onClick={handleSaveDraft}
+						disabled={isSavingDraft || isGeneratingPDF}
+						loading={isSavingDraft}
+					>
+						{isSavingDraft ? 'Saving' : 'Save draft'}
+					</Button>
+					<Button
+						variant="brand"
+						icon={DocumentArrowDownIcon}
+						onClick={handleGeneratePDF}
+						disabled={isGeneratingPDF || isSavingDraft}
+						loading={isGeneratingPDF}
+					>
+						{isGeneratingPDF ? 'Generating PDF' : 'Generate PDF'}
+					</Button>
 				</div>
 			</div>
 
-			{/* AI Loader Modal */}
-			{isAILoading && (
-				<div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-30 backdrop-blur-sm">
-					<div className="bg-white dark:bg-orange-50/90 rounded-2xl shadow-2xl max-w-md w-full mx-4">
-						<AILoader
-							title="AI is working on your template..."
-							subtitle="Our advanced AI is analyzing and enhancing your content to create the perfect resume template."
-							compact={false}
-						/>
-					</div>
-				</div>
-			)}
-
-			{/* PDF Generation Loader */}
-			{isGeneratingPDF && (
-				<ResumePreviewLoader
-					title="Generating Your PDF..."
-					subtitle="Our digital elves are crafting your professional resume document."
+			{/* AI loader: blocks the editor while AI writes or the draft loads */}
+			<Modal open={isAILoading} onClose={() => {}} dismissible={false} size="sm">
+				<AILoader
+					title="Building your template"
+					subtitle="This usually takes 10 to 30 seconds."
+					compact={false}
 				/>
-			)}
+			</Modal>
+
+			{/* PDF generation: blocks the page while the server builds the PDF */}
+			<Modal open={isGeneratingPDF} onClose={() => {}} dismissible={false} size="sm">
+				<AILoader
+					title="Generating your PDF"
+					subtitle="Building the PDF from your template. This can take a few seconds."
+				/>
+			</Modal>
 		</div>
 	);
 };

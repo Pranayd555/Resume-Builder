@@ -1,287 +1,133 @@
+@import './styles/tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  html {
-    font-family: 'Manrope', 'Noto Sans', sans-serif;
-  }
-
   body {
     margin: 0;
-    font-family: 'Manrope', 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-      'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-      sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    @apply bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100;
+    @apply bg-canvas text-ink font-sans antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* One visible focus ring for every interactive element, keyboard only. */
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-accent));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(var(--c-accent) / 0.18);
   }
 
   code {
-    font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
-      monospace;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
   }
 }
 
+/* Respect the OS "reduce motion" setting everywhere. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Marketing pages: highlighter, red pen and the night stage. */
 @layer components {
-  .form-input {
-    @apply focus:outline-none focus:ring-0 border-none;
+  /* Highlighter sweep on a matched keyword. Add .hl-on to draw it. */
+  .hl {
+    background-image: linear-gradient(rgb(var(--c-highlight) / 0.75), rgb(var(--c-highlight) / 0.75));
+    background-repeat: no-repeat;
+    background-position: 0 60%;
+    background-size: 0% 78%;
+    border-radius: 2px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size 520ms var(--ease-out);
+  }
+  .hl-on { background-size: 100% 78%; }
+  /* On night sections the highlighter is drawn solid so it stays bright. */
+  .hl-solid { background-image: linear-gradient(rgb(var(--c-highlight)), rgb(var(--c-highlight))); }
+
+  /* A red-pen correction being written in. */
+  .pen-in { animation: pen-in 420ms var(--ease-out) both; }
+
+  /* Fine engineering grid for night sections, fading out at the edges. */
+  .night-grid {
+    background-image:
+      linear-gradient(rgb(var(--c-night-line) / 0.55) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--c-night-line) / 0.55) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 30%, transparent 100%);
+    mask-image: radial-gradient(ellipse 80% 70% at 60% 40%, #000 30%, transparent 100%);
+  }
+  /* "How it works" ladder: two rails and a rung every 24px. The fill is the
+     same ladder in the brand colour, clipped to how far the climber has gone. */
+  .ladder {
+    --rail: rgb(var(--c-line-strong));
+    border-left: 2px solid var(--rail);
+    border-right: 2px solid var(--rail);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 22px, var(--rail) 22px 24px);
+  }
+  .ladder-fill { --rail: rgb(var(--c-night)); }
+  .dark .ladder-fill { --rail: rgb(var(--c-highlight)); }
+
+  /* The climber: a resume page that climbs down the ladder as you scroll.
+     Two limb poses swap every half rung so it looks like it is climbing. */
+  .climber [data-limb='b'] { display: none; }
+  .climber[data-pose='b'] [data-limb='a'] { display: none; }
+  .climber[data-pose='b'] [data-limb='b'] { display: inline; }
+  .climber svg { transition: transform 140ms var(--ease-out); transform: rotate(-2.5deg); }
+  .climber[data-pose='b'] svg { transform: rotate(2.5deg); }
+  .climber-eyes { transform-box: fill-box; transform-origin: center; animation: climber-blink 5s infinite; }
+  .climber-part { transition: opacity 300ms var(--ease-out); }
+  @media (prefers-reduced-motion: reduce) {
+    .climber-eyes { animation: none; }
   }
 
-  /* A4 Aspect Ratio Container */
-  .aspect-a4 {
-    aspect-ratio: 1 / 1.414;
+  /* Progressive rendering: the browser skips layout and paint for a section
+     until it nears the viewport, then remembers its real height. */
+  .cv-auto {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 900px;
   }
 
-  /* Resume Template Card */
-  .template-card {
-    @apply bg-white dark:bg-orange-50/90 rounded-xl shadow-lg border border-gray-200 dark:border-orange-200/50 overflow-hidden transition-all duration-300 hover:shadow-xl;
-  }
-
-  .template-card:hover {
-    @apply transform scale-105;
-  }
-
-  /* Template Image Container */
-  .template-image-container {
-    @apply w-full bg-white dark:bg-orange-100/80 flex items-center justify-center overflow-hidden p-2;
-  }
-
-  .template-image {
-    @apply w-full h-full object-contain max-w-full max-h-full;
-  }
-
-  /* Carousel Navigation */
-  .carousel-nav-button {
-    @apply w-10 h-10 bg-white dark:bg-orange-50/90 rounded-full shadow-lg border border-gray-200 dark:border-orange-200/50 text-gray-600 dark:text-gray-700 hover:text-blue-600 dark:hover:text-blue-600 hover:shadow-xl transition-all duration-200;
-  }
-
-  /* Mobile Optimizations */
-  @media (max-width: 640px) {
-    .template-card {
-      @apply shadow-md;
-    }
-
-    .template-card:hover {
-      @apply transform-none;
-    }
-  }
-}
-
-@layer utilities {
-  .animate-fade-in {
-    animation: fadeIn 0.5s ease-out;
-  }
-
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(10px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  .animate-progress {
-    animation: progress 10s ease-in-out infinite;
-  }
-
-  @keyframes progress {
-    0% {
-      width: 0%;
-    }
-
-    50% {
-      width: 50%;
-    }
-
-    100% {
-      width: 100%;
-    }
-  }
-
-  /* Hide scrollbar for Chrome, Safari and Opera */
-  .scrollbar-hide::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Hide scrollbar for IE, Edge and Firefox */
-  .scrollbar-hide {
-    -ms-overflow-style: none;
-    /* IE and Edge */
-    scrollbar-width: none;
-    /* Firefox */
-  }
-
-  /* Line clamp utilities */
-  .line-clamp-1 {
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 1;
-  }
-
-  .line-clamp-2 {
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-  }
-
-  .line-clamp-3 {
-    overflow: hidden;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-  }
-
-  /* Swiper customizations */
-  .swiper-pagination-bullet {
-    @apply bg-blue-400 opacity-50 transition-all duration-300;
-  }
-
-  .swiper-pagination-bullet-active {
-    @apply bg-blue-600 opacity-100 transform scale-125;
-  }
-
-  /* Mobile touch optimizations */
-  @media (max-width: 640px) {
-    .swiper-slide {
-      @apply touch-pan-y;
-    }
+  /* Same grid in the page's own line colour, for mini product UIs. */
+  .paper-grid {
+    background-image:
+      linear-gradient(rgb(var(--c-line) / 0.7) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--c-line) / 0.7) 1px, transparent 1px);
+    background-size: 22px 22px;
   }
 }
 
-@keyframes wave {
-
-  0%,
-  100% {
-    transform: scale(1);
-    filter: brightness(1);
-  }
-
-  50% {
-    transform: scale(1.4);
-    filter: brightness(1.3);
-  }
+@keyframes climber-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
 }
 
-@keyframes bubble-morph {
-  0% {
-    border-radius: 50px;
-  }
-
-  25% {
-    border-radius: 120px 80px 100px 80px / 80px 100px 120px 100px;
-  }
-
-  50% {
-    border-radius: 80px 120px 80px 120px / 100px 80px 100px 120px;
-  }
-
-  75% {
-    border-radius: 100px 80px 120px 80px / 120px 100px 80px 100px;
-  }
-
-  100% {
-    border-radius: 50px;
-  }
+@keyframes pen-in {
+  from { opacity: 0; transform: translateY(-3px); clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
 }
 
-.bubble-card {
-  /* removed backdrop-blur to ensure particles are visible as requested */
-  @apply bg-white/10 dark:bg-black/20 border border-blue-200 dark:border-white/10 p-8 md:p-12 transition-all duration-700 relative overflow-hidden;
-  box-shadow:
-    0 8px 32px rgba(31, 38, 135, 0.3),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.15);
-  border-radius: 50px;
-  /* animation: bubble-morph 10s ease-in-out infinite; */
+/* Colour picker (react-color) sets inline styles on its fields; theme them here. */
+.sketch-picker input {
+  background-color: rgb(var(--c-canvas)) !important;
+  color: rgb(var(--c-ink)) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--c-line-strong)) !important;
+  border-radius: 0.25rem;
+  text-align: center;
 }
-
-/* Ensure content inside bubble doesn't get clipped by weird border radius and is centered */
-.bubble-card>* {
-  @apply relative z-10 mx-auto max-w-3xl;
+.sketch-picker label {
+  color: rgb(var(--c-ink-2)) !important;
 }
-
-.animate-pulse-letter {
-  animation: wave 3s infinite ease-in-out;
-}
-
-/* Dark mode styles for SketchPicker - Comprehensive targeting */
-.dark .sketch-picker-dark input,
-.dark .sketch-picker-dark input[type="text"],
-.dark .sketch-picker-dark input[type="number"],
-.dark .sketch-picker-dark .sketch-picker input,
-.dark .sketch-picker-dark .flexbox-fix input,
-.dark .sketch-picker-dark .sketch-picker .flexbox-fix input,
-.dark .sketch-picker-dark .sketch-picker .flexbox-fix input[type="text"],
-.dark .sketch-picker-dark .sketch-picker .flexbox-fix input[type="number"] {
-  background-color: #374151 !important;
-  color: #f9fafb !important;
-  border-color: #4b5563 !important;
-}
-
-.dark .sketch-picker-dark input:focus,
-.dark .sketch-picker-dark input[type="text"]:focus,
-.dark .sketch-picker-dark input[type="number"]:focus,
-.dark .sketch-picker-dark .sketch-picker input:focus,
-.dark .sketch-picker-dark .flexbox-fix input:focus,
-.dark .sketch-picker-dark .sketch-picker .flexbox-fix input:focus {
-  background-color: #4b5563 !important;
-  border-color: #6b7280 !important;
-}
-
-/* Target all inputs within the sketch picker */
-.dark .sketch-picker-dark .sketch-picker input[type="text"],
-.dark .sketch-picker-dark .sketch-picker input[type="number"] {
-  background-color: #374151 !important;
-  color: #f9fafb !important;
-  border: 1px solid #4b5563 !important;
-}
-
-/* Target the hex input specifically */
-.dark .sketch-picker-dark .sketch-picker .flexbox-fix input[type="text"] {
-  background-color: #374151 !important;
-  color: #f9fafb !important;
-  border: 1px solid #4b5563 !important;
-}
-
-/* Global dark mode targeting for all SketchPicker inputs */
-.dark .sketch-picker input,
-.dark .sketch-picker input[type="text"],
-.dark .sketch-picker input[type="number"] {
-  background-color: #374151 !important;
-  color: #f9fafb !important;
-  border: 1px solid #4b5563 !important;
-}
-
-.dark .sketch-picker input:focus,
-.dark .sketch-picker input[type="text"]:focus,
-.dark .sketch-picker input[type="number"]:focus {
-  background-color: #4b5563 !important;
-  border-color: #6b7280 !important;
-}
-
-/* Marquee Animation */
-@keyframes marquee {
-  0% {
-    transform: translateX(0);
-  }
-
-  100% {
-    transform: translateX(-50%);
-  }
-}
-
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee 40s linear infinite;
-}
-
-.animate-marquee:hover {
-  animation-play-state: paused;
+.sketch-picker .flexbox-fix[style*="border-top"] {
+  border-top-color: rgb(var(--c-line)) !important;
 }
