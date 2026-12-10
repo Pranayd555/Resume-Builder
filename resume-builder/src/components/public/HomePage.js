@@ -128,7 +128,7 @@ const HomePage = () => {
                 <Button to={startTo} variant="highlight" size="lg" iconRight={ArrowRightIcon}>{startLabel}</Button>
                 <Button href="/templates" variant="outline-night" size="lg">See templates</Button>
               </div>
-              <p className="mt-5 font-mono text-xs text-night-ink-2">No card needed · No watermark · 5 free AI tokens</p>
+              <p className="mt-5 font-mono text-xs text-night-ink-2">No card · No watermark · No paywall at download · 5 free AI tokens</p>
             </div>
             <HeroDemo />
           </div>
@@ -170,7 +170,7 @@ const HomePage = () => {
                   <li key={t} className="flex gap-3 text-ink-2"><XMarkIcon className="mt-0.5 h-5 w-5 shrink-0 text-ink-3" aria-hidden="true" />{t}</li>
                 ))}
               </ul>
-              <p className="mt-auto pt-8"><span className="block rounded-card bg-raised px-4 py-3 text-sm font-medium text-ink-2">The result: parts of it can be lost before anyone reads it.</span></p>
+              <p className="mt-auto pt-8"><span className="block rounded-card bg-raised px-4 py-3 text-sm font-medium text-ink-2">The result: a rejection you never hear about.</span></p>
             </div>
             <div className="flex flex-col rounded-panel border border-night bg-night p-6 text-night-ink sm:p-8">
               <Eyebrow night>Built with Presmistique</Eyebrow>
@@ -188,7 +188,7 @@ const HomePage = () => {
         {/* How it works */}
         <section aria-labelledby="how" className="border-t border-line bg-surface/60">
           <div className="mx-auto max-w-page px-4 py-20 sm:px-6 lg:py-28">
-            <SectionHeading id="how" eyebrow="How it works" title="From a blank page to a PDF you can send." className="lg:mx-auto lg:text-center" />
+            <SectionHeading id="how" eyebrow="How it works" title="From old resume to ready-to-send PDF, in one sitting." className="lg:mx-auto lg:text-center" />
             <div className="mt-14">
               <Deferred minHeight={1500}><ProcessPath /></Deferred>
             </div>
@@ -204,7 +204,7 @@ const HomePage = () => {
                   night
                   id="ai"
                   eyebrow="AI tools"
-                  title="An editor on call. One token per job."
+                  title="Turn ‘worked on’ into ‘built, shipped, grew’."
                   body="Use AI only where it helps. Each action costs one token, and if an action fails, the token comes back to you."
                 />
                 <Button href="/pricing" variant="outline-night" iconRight={ArrowRightIcon} className="self-start lg:self-auto">See token prices</Button>
@@ -232,7 +232,7 @@ const HomePage = () => {
         {/* Pricing */}
         <section aria-labelledby="pricing" className="border-t border-line bg-surface/60">
           <div className="mx-auto max-w-page px-4 py-20 sm:px-6 lg:py-28">
-            <SectionHeading id="pricing" eyebrow="Pricing" title="Free to build. Pay only for AI." body="Building and downloading your resume never costs anything. When you want AI help, buy tokens once and use them whenever you like." />
+            <SectionHeading id="pricing" eyebrow="Pricing" title="Free to build. Free to download. Pay only for AI." body="Building and downloading your resume never costs anything: no subscription, and no paywall when you hit download. When you want AI help, buy tokens once. They never expire." />
             <div className="mt-12">
               <Deferred minHeight={520}><PricingPreview /></Deferred>
             </div>
@@ -267,7 +267,7 @@ const HomePage = () => {
           <NightBackdrop />
           <div className="relative mx-auto max-w-page px-4 py-24 text-center sm:px-6 lg:py-32">
             <h2 id="start" className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-6xl">
-              Build it tonight. <span className="hl hl-on hl-solid text-night">Apply tomorrow.</span>
+              Beat the ATS. <br className="hidden sm:block" /><span className="hl hl-on hl-solid text-night">Land the interview.</span>
             </h2>
             <p className="mx-auto mt-5 max-w-lg text-lg text-night-ink-2">Free to start. No card, no subscription, no watermark.</p>
             <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
