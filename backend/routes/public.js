@@ -42,7 +42,6 @@ router.get('/home-stats', async (req, res) => {
             .limit(3)
             .select('name category preview usage.totalUses');
 
-
         res.json({
             success: true,
             data: {
@@ -54,7 +53,12 @@ router.get('/home-stats', async (req, res) => {
                     resumesCreatedToday,
                     averageAtsScore: atsStats.length > 0 ? Math.round(atsStats[0].averageScore) : null
                 },
-                popularTemplates
+                popularTemplates,
+                // No longer shown, but the pre-redesign homepage reads
+                // testimonials.length. Keep an empty list so it can't crash
+                // while the backend and frontend deploys roll out. Remove in
+                // a later release.
+                testimonials: []
             }
         });
     } catch (error) {
