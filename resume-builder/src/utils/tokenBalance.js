@@ -1,7 +1,7 @@
 // AI token balance helpers shared by AuthContext and the API layer.
 //
-// A user has two pools: purchased tokens (refundable) and bonus tokens (not
-// refundable). The backend sends a balance as
+// A user has two pools: purchased tokens and bonus tokens (bonus tokens are
+// given free and can never be refunded). The backend sends a balance as
 //   { purchased, bonus, total }
 // (plus older aliases: balance, purchasedTokens, bonusTokens) in `data.tokens`
 // or, on error responses, in `tokens`. Components never read pools from the

@@ -19,20 +19,6 @@ export const ensureHtmlContent = (content) => {
 };
 
 /**
- * Converts HTML content to plain text for display
- * @param {string} htmlContent - The HTML content to convert
- * @returns {string} - Plain text content
- */
-export const htmlToText = (htmlContent) => {
-  if (!htmlContent) return '';
-  
-  // Create a temporary div to parse HTML
-  const tempDiv = document.createElement('div');
-  tempDiv.innerHTML = htmlContent;
-  return tempDiv.textContent || tempDiv.innerText || '';
-};
-
-/**
  * Strips HTML tags but preserves line breaks
  * @param {string} htmlContent - The HTML content to strip
  * @returns {string} - Content with HTML tags removed but line breaks preserved

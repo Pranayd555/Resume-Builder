@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 import { toast } from 'react-toastify';
-import AuthLoader from './annimations/AuthLoader';
+import { Spinner } from './ui';
 import { 
   ChevronLeftIcon, 
   ChevronRightIcon, 
@@ -199,12 +199,9 @@ const PDFViewer = React.memo(({ pdfUrl, onError, showLoader = true, settingsButt
 
   if (loading && showLoader) {
     return (
-      <div className="flex items-center justify-center h-full">
-        <AuthLoader 
-          title="Loading PDF..."
-          subtitle="Please wait while we load your document."
-          compact={true}
-        />
+      <div className="flex h-full min-h-[50vh] flex-col items-center justify-center gap-3 p-8 text-center" role="status">
+        <Spinner size="lg" className="text-ink-3" />
+        <p className="text-sm text-ink-2">Loading the PDF</p>
       </div>
     );
   }
@@ -213,110 +210,126 @@ const PDFViewer = React.memo(({ pdfUrl, onError, showLoader = true, settingsButt
     return null;
   }
 
+  const iconButton =
+    'inline-flex h-10 w-10 items-center justify-center rounded-control border border-line-strong bg-surface text-ink-2 shadow-card ' +
+    'transition-colors duration-150 ease-out hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-50';
+  const pageLabel = (
+    <span className="px-1 text-sm tabular-nums text-ink-2" aria-live="polite">
+      Page <span className="font-mono text-ink">{currentPage}</span> of <span className="font-mono text-ink">{totalPages}</span>
+    </span>
+  );
+
   return (
     <div className="flex flex-col h-full">
-             {/* PDF Controls */}
-       <div className="bg-gradient-to-r from-blue-50 to-purple-50 border-b border-gray-200 p-4 flex items-center justify-between flex-wrap gap-3">
-         {/* Mobile: Centered page navigation with settings button */}
-         <div className="flex md:hidden items-center justify-center w-full">
-           <div className="flex items-center gap-3">
-             <button
-               onClick={prevPage}
-               disabled={currentPage <= 1}
-               className="px-4 py-2 bg-white dark:bg-white border border-gray-300 dark:border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors duration-200 shadow-sm text-gray-700 dark:text-gray-700"
-               title="Previous page (←)"
-             >
-               <ChevronLeftIcon className="w-4 h-4 text-gray-700 dark:text-gray-700" />
-             </button>
-             
-             <span className="text-sm font-medium text-gray-700 dark:text-gray-700 bg-white dark:bg-white px-3 py-2 rounded-lg shadow-sm">
-               Page {currentPage} of {totalPages}
-             </span>
-             
-             <button
-               onClick={nextPage}
-               disabled={currentPage >= totalPages}
-               className="px-4 py-2 bg-white dark:bg-white border border-gray-300 dark:border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors duration-200 shadow-sm text-gray-700 dark:text-gray-700"
-               title="Next page (→)"
-             >
-               <ChevronRightIcon className="w-4 h-4 text-gray-700 dark:text-gray-700" />
-             </button>
-             
-             {/* Settings button on mobile - replaces zoom controls */}
-             {settingsButton && (
-               <div className="ml-3">
-                 {settingsButton}
-               </div>
-             )}
-           </div>
-         </div>
-
-         {/* Desktop: Left-aligned page navigation */}
-         <div className="hidden md:flex items-center gap-3">
-           <button
-             onClick={prevPage}
-             disabled={currentPage <= 1}
-             className="px-4 py-2 bg-white dark:bg-white border border-gray-300 dark:border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors duration-200 shadow-sm text-gray-700 dark:text-gray-700"
-             title="Previous page (←)"
-           >
-             <ChevronLeftIcon className="w-4 h-4 text-gray-700 dark:text-gray-700" />
-           </button>
-           
-           <span className="text-sm font-medium text-gray-700 dark:text-gray-700 bg-white dark:bg-white px-3 py-2 rounded-lg shadow-sm">
-             Page {currentPage} of {totalPages}
-           </span>
-           
-           <button
-             onClick={nextPage}
-             disabled={currentPage >= totalPages}
-             className="px-4 py-2 bg-white dark:bg-white border border-gray-300 dark:border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors duration-200 shadow-sm text-gray-700 dark:text-gray-700"
-             title="Next page (→)"
-           >
-             <ChevronRightIcon className="w-4 h-4 text-gray-700 dark:text-gray-700" />
-           </button>
-         </div>
-
-         {/* Desktop: Settings button between pagination and zoom controls */}
-         {settingsButton && (
-           <div className="hidden md:flex items-center">
-             {settingsButton}
-           </div>
-         )}
-
-        <div className="hidden md:flex items-center gap-3">
+      {/* PDF controls */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-3 py-2 sm:px-4">
+        {/* Mobile: page navigation with the settings button */}
+        <div className="flex w-full items-center justify-center gap-2 md:hidden">
           <button
+            type="button"
+            onClick={prevPage}
+            disabled={currentPage <= 1}
+            className={iconButton}
+            title="Previous page (←)"
+            aria-label="Previous page"
+          >
+            <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          {pageLabel}
+
+          <button
+            type="button"
+            onClick={nextPage}
+            disabled={currentPage >= totalPages}
+            className={iconButton}
+            title="Next page (→)"
+            aria-label="Next page"
+          >
+            <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          {/* Settings button on mobile - replaces zoom controls */}
+          {settingsButton && (
+            <div className="ml-2">
+              {settingsButton}
+            </div>
+          )}
+        </div>
+
+        {/* Desktop: page navigation */}
+        <div className="hidden items-center gap-2 md:flex">
+          <button
+            type="button"
+            onClick={prevPage}
+            disabled={currentPage <= 1}
+            className={iconButton}
+            title="Previous page (←)"
+            aria-label="Previous page"
+          >
+            <ChevronLeftIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
+
+          {pageLabel}
+
+          <button
+            type="button"
+            onClick={nextPage}
+            disabled={currentPage >= totalPages}
+            className={iconButton}
+            title="Next page (→)"
+            aria-label="Next page"
+          >
+            <ChevronRightIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Desktop: settings button between pagination and zoom controls */}
+        {settingsButton && (
+          <div className="hidden items-center md:flex">
+            {settingsButton}
+          </div>
+        )}
+
+        <div className="hidden items-center gap-2 md:flex">
+          <button
+            type="button"
             onClick={zoomOut}
             disabled={scale <= 0.5}
-            className="px-3 py-2 bg-white dark:bg-white border border-gray-300 dark:border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors duration-200 shadow-sm text-gray-700 dark:text-gray-700"
+            className={iconButton}
             title="Zoom out (-)"
+            aria-label="Zoom out"
           >
-            <MagnifyingGlassMinusIcon className="w-4 h-4" />
+            <MagnifyingGlassMinusIcon className="h-4 w-4" aria-hidden="true" />
           </button>
-          
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-700 bg-white dark:bg-white px-3 py-2 rounded-lg shadow-sm min-w-[70px] text-center">
+
+          <span className="min-w-[3.5rem] text-center font-mono text-xs tabular-nums text-ink-2">
             {Math.round(scale * 100)}%
           </span>
-          
+
           <button
+            type="button"
             onClick={zoomIn}
             disabled={scale >= 3.0}
-            className="px-3 py-2 bg-white dark:bg-white border border-gray-300 dark:border-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium transition-colors duration-200 shadow-sm text-gray-700 dark:text-gray-700"
+            className={iconButton}
             title="Zoom in (+)"
+            aria-label="Zoom in"
           >
-            <MagnifyingGlassPlusIcon className="w-4 h-4" />
+            <MagnifyingGlassPlusIcon className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* PDF Canvas Container */}
-      <div className="flex-1 overflow-auto bg-gradient-to-br from-gray-50 to-gray-100 p-6">
+      {/* PDF canvas container: a raised well; scrolls only when zoomed in */}
+      <div className="flex-1 overflow-auto bg-raised p-3 sm:p-6">
         <div className="flex justify-center items-center min-h-full">
-          <div className="bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden">
+          {/* The resume sheet stays white in both themes: it is the document itself. */}
+          <div className="overflow-hidden border border-line bg-white shadow-card">
             <canvas
               ref={canvasRef}
               className="block bg-white"
-              style={{ 
-                maxWidth: '100%', 
+              style={{
+                maxWidth: '100%',
                 height: 'auto',
                 display: 'block',
                 backgroundColor: 'white'

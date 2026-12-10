@@ -1,15 +1,15 @@
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 // Context
-import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { AuthProvider } from './contexts/AuthContext';
 import { DarkModeProvider, useDarkMode } from './contexts/DarkModeContext';
 
 // Loaded up front: the shell and the landing page (what most visitors and crawlers open first)
-import AnimatedBackground from './components/AnimatedBackground';
 import Layout from './components/Layout';
+import RouteLoader from './components/annimations/RouteLoader';
 import AdminLayout from './components/admin/AdminLayout';
 import HomePage from './components/public/HomePage';
 import ProtectedRoute, { RoleProtectedRoute, UnauthorizedPage, ROLES } from './components/ProtectedRoute';
@@ -22,7 +22,6 @@ const Login = lazyWithRetry(() => import('./components/public/login'));
 const Register = lazyWithRetry(() => import('./components/public/Register'));
 const ResumeList = lazyWithRetry(() => import('./components/resume-list'));
 const CreateTemplate = lazyWithRetry(() => import('./components/CreateTemplate'));
-const ResumeTemplates = lazyWithRetry(() => import('./components/resume-templates'));
 const ResumeForm = lazyWithRetry(() => import('./components/ResumeForm'));
 const TemplateSelection = lazyWithRetry(() => import('./components/TemplateSelection'));
 const Feedback = lazyWithRetry(() => import('./components/feedback'));
@@ -45,36 +44,14 @@ const ResumePreviewEnhanced = lazyWithRetry(() => import('./components/ResumePre
 const ErrorPage = lazyWithRetry(() => import('./components/annimations/ErrorPage'));
 const BYOKGuide = lazyWithRetry(() => import('./components/public/BYOK'));
 
-const PageFallback = () => (
-  <div className="min-h-screen flex items-center justify-center" role="status" aria-live="polite">
-    <div className="h-10 w-10 rounded-full border-4 border-blue-600 border-t-transparent animate-spin" />
-    <span className="sr-only">Loading…</span>
-  </div>
-);
-
 const AppContent = () => {
   const { isDarkMode } = useDarkMode();
-  const { updateUser } = useAuth();
-
-  useEffect(() => {
-    const handleUserDataUpdate = (e) => {
-      // updateUser(e.detail);
-      // The event detail already contains the updated user data, so no need to call updateUser again.
-      // If there's a need to update local state in App.js based on this event, it should be done here directly.
-      // For now, we just prevent the recursive call.
-    };
-    window.addEventListener('userDataUpdated', handleUserDataUpdate);
-    return () => {
-      window.removeEventListener('userDataUpdated', handleUserDataUpdate);
-    };
-  }, [updateUser]);
 
   // Router configuration moved outside component to prevent recreation
   return (
     <div className="App relative">
-      <AnimatedBackground />
       <div className="relative z-10">
-        <Suspense fallback={<PageFallback />}>
+        <Suspense fallback={<RouteLoader />}>
           <RouterProvider router={router} />
         </Suspense>
         {/* Toast Notifications */}
@@ -175,10 +152,6 @@ const router = createBrowserRouter([
     element: <Layout><RoleProtectedRoute requiredRole={ROLES.USER}><ResumePreviewEnhanced /></RoleProtectedRoute></Layout>,
   },
   {
-    path: USER_ROUTES.RESUME_TEMPLATES,
-    element: <Layout><RoleProtectedRoute requiredRole={ROLES.USER}><ResumeTemplates /></RoleProtectedRoute></Layout>,
-  },
-  {
     path: USER_ROUTES.FEEDBACK,
     element: <Layout><RoleProtectedRoute requiredRole={ROLES.USER}><Feedback /></RoleProtectedRoute></Layout>,
   },
@@ -231,6 +204,7 @@ const router = createBrowserRouter([
     element: (
       <Layout notFound>
         <ErrorPage
+          code="404"
           title="Page not found"
           subtitle="This page doesn't exist or has moved. Head back to the home page to build your resume."
           showLoginButton={false}

@@ -1,5 +1,4 @@
 @import "https://cdn.ckeditor.com/ckeditor5/47.0.0/ckeditor5.css";
-@import url('https://fonts.googleapis.com/css2?family=Oswald&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 
 @media print {
@@ -12,105 +11,12 @@
   --ck-content-font-family: 'Lato';
 }
 
-.main-container {
-  font-family: var(--ck-content-font-family);
-  width: fit-content;
-  margin-left: auto;
-  margin-right: auto;
-}
-
-.editor-container_classic-editor .editor-container__editor {
-  min-width: 795px;
-  max-width: 795px;
-}
-
-.ck-content h3.category {
-  font-family: 'Oswald';
-  font-size: 20px;
-  font-weight: bold;
-  color: #555;
-  letter-spacing: 10px;
-  margin: 0;
-  padding: 0;
-}
-
-.ck-content h2.document-title {
-  font-family: 'Oswald';
-  font-size: 50px;
-  font-weight: bold;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.ck-content h3.document-subtitle {
-  font-family: 'Oswald';
-  font-size: 20px;
-  color: #555;
-  margin: 0 0 1em;
-  font-weight: bold;
-  padding: 0;
-}
-
-.ck-content p.info-box {
-  --background-size: 30px;
-  --background-color: #e91e63;
-  padding: 1.2em 2em;
-  border: 1px solid var(--background-color);
-  background:
-    linear-gradient(135deg, var(--background-color) 0%, var(--background-color) var(--background-size), transparent var(--background-size)),
-    linear-gradient(135deg,
-      transparent calc(100% - var(--background-size)),
-      var(--background-color) calc(100% - var(--background-size)),
-      var(--background-color));
-  border-radius: 10px;
-  margin: 1.5em 2em;
-  box-shadow: 5px 5px 0 #ffe6ef;
-}
-
-.ck-content span.marker {
-  background: yellow;
-}
-
-.ck-content span.spoiler {
-  background: #000;
-  color: #000;
-}
-
-.ck-content span.spoiler:hover {
-  background: #000;
-  color: #fff;
-}
-
-.ck-content .button {
-  display: inline-block;
-  width: 260px;
-  border-radius: 8px;
-  margin: 0 auto;
-  padding: 12px;
-  color: #ffffff;
-  font-size: 24px;
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
-}
-
-.ck-content .button--green {
-  background-color: #406b1e;
-}
-
-.ck-content .button--black {
-  background-color: #141517;
-}
-
-
-/* CKEditor Container Styles */
 .ckeditor-container {
   width: 100%;
   position: relative;
-  border: 1px solid #d1d5db;
+  border: 1px solid rgb(var(--c-line-strong));
   border-radius: 0.5rem;
-  background-color: white;
+  background-color: rgb(var(--c-surface));
 }
 
 /* Essential Editor Styles */
@@ -124,8 +30,8 @@
   padding: 1rem;
   font-size: 0.875rem;
   line-height: 1.5;
-  background-color: white;
-  color: #111827;
+  background-color: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
 }
 
 /* Modern Slim Scrollbar Styling */
@@ -139,41 +45,41 @@
 }
 
 .ckeditor-container .ck-editor__editable::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgb(var(--c-line-strong));
   border-radius: 3px;
   transition: background 0.2s ease;
 }
 
 .ckeditor-container .ck-editor__editable::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: rgb(var(--c-ink-3));
 }
 
 .ckeditor-container .ck-editor__editable::-webkit-scrollbar-thumb:active {
-  background: #64748b;
+  background: rgb(var(--c-ink-3));
 }
 
 /* Firefox scrollbar styling */
 .ckeditor-container .ck-editor__editable {
   scrollbar-width: thin;
-  scrollbar-color: #cbd5e1 transparent;
+  scrollbar-color: rgb(var(--c-line-strong)) transparent;
 }
 
 .ckeditor-container .ck-editor__editable:focus {
   outline: none;
-  border-color: #f97316;
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1);
+  border-color: rgb(var(--c-accent));
+  box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.18);
 }
 
-/* Override CKEditor's default focus styles with orange theme */
+/* Override CKEditor's default focus styles with the accent token */
 .ck.ck-editor__editable.ck-focused:not(.ck-editor__nested-editable) {
-  border: 1px solid #f97316 !important;
-  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.1) !important;
+  border: 1px solid rgb(var(--c-accent)) !important;
+  box-shadow: 0 0 0 3px rgb(var(--c-accent) / 0.18) !important;
 }
 
-/* Override widget type-around button styles with orange theme */
+/* Override widget type-around button styles with the accent token */
 .ck .ck-widget.ck-widget_selected>.ck-widget__type-around>.ck-widget__type-around__button,
 .ck .ck-widget>.ck-widget__type-around>.ck-widget__type-around__button:hover {
-  background: #f97316 !important;
+  background: rgb(var(--c-accent)) !important;
   color: white !important;
 }
 
@@ -209,7 +115,7 @@
 
 .ck-widget__type-around__button {
   position: absolute;
-  background: #f97316;
+  background: rgb(var(--c-accent));
   border: none;
   border-radius: 50%;
   width: 20px;
@@ -221,7 +127,7 @@
   opacity: 0;
   transition: all 0.2s ease;
   z-index: 1000;
-  box-shadow: 0 1px 4px rgba(249, 115, 22, 0.3);
+  box-shadow: 0 1px 4px rgb(var(--c-accent) / 0.3);
 }
 
 .ck-widget__type-around__button_before {
@@ -237,7 +143,7 @@
 }
 
 .ck-widget__type-around__button:hover {
-  background: #ea580c;
+  background: rgb(var(--c-accent));
   transform: translateX(-50%) scale(1.1);
   opacity: 1;
   color: white;
@@ -286,7 +192,7 @@
 }
 
 .ck-widget.template-block-widget:hover {
-  border-color: #f97316;
+  border-color: rgb(var(--c-accent));
 }
 
 .ck-widget.template-block-widget .template-block {
@@ -320,7 +226,7 @@
 }
 
 .ck-widget.template-block-widget.ck-widget_selected {
-  outline: 2px solid #f97316;
+  outline: 2px solid rgb(var(--c-accent));
   outline-offset: 2px;
 }
 
@@ -334,7 +240,7 @@
   left: -8px;
   width: 16px;
   height: 16px;
-  background: #f97316;
+  background: rgb(var(--c-accent));
   border-radius: 2px;
   cursor: pointer;
   z-index: 5;
@@ -359,9 +265,9 @@
 /* Minimal Toolbar Styling */
 .ckeditor-container .ck-toolbar {
   border: none;
-  border-bottom: 1px solid #d1d5db;
+  border-bottom: 1px solid rgb(var(--c-line-strong));
   border-radius: 0.5rem 0.5rem 0 0;
-  background-color: #f9fafb;
+  background-color: rgb(var(--c-raised));
   padding: 0.5rem;
 }
 
@@ -374,47 +280,47 @@
 }
 
 .ck-toolbar {
-  background-color: #FFF7EDCC !important;
-  border-bottom: 2px solid orange !important;
+  background-color: rgb(var(--c-raised)) !important;
+  border-bottom: 1px solid rgb(var(--c-line-strong)) !important;
 }
 
-/* CKEditor Button States - Orange Theme */
+/* CKEditor button states (design tokens) */
 .ck-toolbar .ck-button.ck-on,
 .ck-toolbar .ck-button.ck-active,
 .ck-toolbar .ck-button.ck-selected {
-  background-color: #ff6b35 !important;
-  color: white !important;
-  border-color: #ff6b35 !important;
+  background-color: rgb(var(--c-accent-soft)) !important;
+  color: rgb(var(--c-accent)) !important;
+  border-color: rgb(var(--c-accent)) !important;
 }
 
 .ck-toolbar .ck-button.ck-on:hover,
 .ck-toolbar .ck-button.ck-active:hover,
 .ck-toolbar .ck-button.ck-selected:hover {
-  background-color: #ff8c42 !important;
-  border-color: #ff8c42 !important;
+  background-color: rgb(var(--c-accent-soft)) !important;
+  border-color: rgb(var(--c-accent)) !important;
 }
 
 .ck-toolbar .ck-button:hover {
-  background-color: #fff3e0 !important;
-  border-color: #ff6b35 !important;
+  background-color: rgb(var(--c-line)) !important;
+  border-color: transparent !important;
 }
 
 .ck-toolbar .ck-button:focus {
-  box-shadow: 0 0 0 2px rgba(255, 107, 53, 0.2) !important;
+  box-shadow: 0 0 0 2px rgb(var(--c-accent) / 0.25) !important;
 }
 
 /* Disabled/Read-only States */
 .ckeditor-container.disabled {
   opacity: 0.9;
   cursor: not-allowed;
-  background-color: #f9fafb;
+  background-color: rgb(var(--c-raised));
 }
 
 .ck.ck-editor__editable.ck-read-only {
-  background-color: #f9fafb !important;
-  color: #6b7280 !important;
+  background-color: rgb(var(--c-raised)) !important;
+  color: rgb(var(--c-ink-3)) !important;
   cursor: not-allowed !important;
-  border-color: #e5e7eb !important;
+  border-color: rgb(var(--c-line)) !important;
   box-shadow: none !important;
 }
 
@@ -441,15 +347,15 @@
   font-family: 'Lato', 'Arial', sans-serif;
   font-size: 14px;
   line-height: 1.4;
-  color: #1f2937;
-  background: white;
+  color: rgb(var(--c-ink));
+  background: rgb(var(--c-surface));
 }
 
 /* Typography Elements */
 .ck-content h1 {
   font-size: 24px;
   font-weight: 700;
-  color: #1f2937;
+  color: rgb(var(--c-ink));
   margin: 0 0 16px 0;
   padding: 0;
   line-height: 1.2;
@@ -458,7 +364,7 @@
 .ck-content h2 {
   font-size: 20px;
   font-weight: 600;
-  color: #1f2937;
+  color: rgb(var(--c-ink));
   margin: 0 0 12px 0;
   padding: 0;
   line-height: 1.3;
@@ -467,7 +373,7 @@
 .ck-content h3 {
   font-size: 18px;
   font-weight: 600;
-  color: #1f2937;
+  color: rgb(var(--c-ink));
   margin: 0 0 10px 0;
   padding: 0;
   line-height: 1.3;
@@ -476,7 +382,7 @@
 .ck-content h4 {
   font-size: 16px;
   font-weight: 600;
-  color: #1f2937;
+  color: rgb(var(--c-ink));
   margin: 0 0 8px 0;
   padding: 0;
   line-height: 1.3;
@@ -485,7 +391,7 @@
 .ck-content h5 {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
+  color: rgb(var(--c-ink));
   margin: 0 0 6px 0;
   padding: 0;
   line-height: 1.3;
@@ -494,7 +400,7 @@
 .ck-content h6 {
   font-size: 12px;
   font-weight: 600;
-  color: #1f2937;
+  color: rgb(var(--c-ink));
   margin: 0 0 4px 0;
   padding: 0;
   line-height: 1.3;
@@ -524,52 +430,52 @@
 .ck-content s,
 .ck-content strike {
   text-decoration: line-through;
-  color: #6b7280;
+  color: rgb(var(--c-ink-3));
 }
 
 .ck-content mark {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: rgb(var(--c-highlight) / 0.45);
+  color: rgb(var(--c-ink));
   padding: 1px 2px;
   border-radius: 2px;
 }
 
 .ck-content small {
   font-size: 12px;
-  color: #6b7280;
+  color: rgb(var(--c-ink-3));
 }
 
 .ck-content sub {
   font-size: 10px;
   vertical-align: sub;
-  color: #6b7280;
+  color: rgb(var(--c-ink-3));
 }
 
 .ck-content sup {
   font-size: 10px;
   vertical-align: super;
-  color: #6b7280;
+  color: rgb(var(--c-ink-3));
 }
 
 /* Code Elements */
 .ck-content code {
   font-family: 'Courier New', 'Monaco', monospace;
   font-size: 12px;
-  background-color: #f3f4f6;
-  color: #1f2937;
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-ink));
   padding: 2px 4px;
   border-radius: 3px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgb(var(--c-line));
 }
 
 .ck-content pre {
   font-family: 'Courier New', 'Monaco', monospace;
   font-size: 12px;
-  background-color: #f8fafc;
-  color: #1f2937;
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-ink));
   padding: 12px;
   border-radius: 6px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgb(var(--c-line));
   margin: 8px 0;
   overflow-x: auto;
   line-height: 1.4;
@@ -598,7 +504,7 @@
 .ck-content li {
   margin: 4px 0;
   line-height: 1.4;
-  color: #374151;
+  color: rgb(var(--c-ink));
 }
 
 .ck-content ul ul,
@@ -637,28 +543,28 @@
 }
 
 .ck-content th {
-  background-color: #f8fafc;
-  color: #1f2937;
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-ink));
   font-weight: 600;
   padding: 8px 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgb(var(--c-line));
   text-align: left;
 }
 
 .ck-content td {
   padding: 8px 12px;
-  border: 1px solid #e5e7eb;
-  color: #374151;
+  border: 1px solid rgb(var(--c-line));
+  color: rgb(var(--c-ink));
   vertical-align: top;
   /* Ensures content aligns to top */
 }
 
 .ck-content tr:nth-child(even) {
-  background-color: #f9fafb;
+  background-color: rgb(var(--c-raised));
 }
 
 .ck-content tr:hover {
-  background-color: #f3f4f6;
+  background-color: rgb(var(--c-raised));
 }
 
 /* Specific styles for template tables */
@@ -734,28 +640,28 @@
 
 /* Link Elements */
 .ck-content a {
-  color: #2563eb;
+  color: rgb(var(--c-accent));
   text-decoration: none;
   border-bottom: 1px solid transparent;
   transition: all 0.2s ease;
 }
 
 .ck-content a:hover {
-  color: #1d4ed8;
-  border-bottom-color: #1d4ed8;
+  color: rgb(var(--c-accent-hover));
+  border-bottom-color: rgb(var(--c-accent-hover));
 }
 
 .ck-content a:visited {
-  color: #7c3aed;
+  color: rgb(var(--c-accent));
 }
 
 /* Blockquote Elements */
 .ck-content blockquote {
   margin: 12px 0;
   padding: 12px 16px;
-  border-left: 4px solid #e5e7eb;
-  background-color: #f9fafb;
-  color: #4b5563;
+  border-left: 4px solid rgb(var(--c-line));
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-ink-2));
   font-style: italic;
   border-radius: 0 4px 4px 0;
 }
@@ -769,7 +675,7 @@
 .ck-content hr {
   border: none;
   height: 1px;
-  background-color: #e5e7eb;
+  background-color: rgb(var(--c-line));
   margin: 16px 0;
 }
 
@@ -783,10 +689,10 @@
   font-family: inherit;
   font-size: 14px;
   padding: 8px 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid rgb(var(--c-line-strong));
   border-radius: 6px;
-  background-color: white;
-  color: #1f2937;
+  background-color: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
   outline: none;
   transition: border-color 0.2s ease;
 }
@@ -794,8 +700,8 @@
 .ck-content input:focus,
 .ck-content textarea:focus,
 .ck-content select:focus {
-  border-color: #f97316;
-  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.1);
+  border-color: rgb(var(--c-accent));
+  box-shadow: 0 0 0 2px rgb(var(--c-accent) / 0.18);
 }
 
 /* Button Elements */
@@ -804,21 +710,21 @@
   font-size: 14px;
   font-weight: 500;
   padding: 8px 16px;
-  border: 1px solid #d1d5db;
+  border: 1px solid rgb(var(--c-line-strong));
   border-radius: 6px;
-  background-color: white;
-  color: #374151;
+  background-color: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .ck-content button:hover {
-  background-color: #f9fafb;
-  border-color: #9ca3af;
+  background-color: rgb(var(--c-raised));
+  border-color: rgb(var(--c-ink-3));
 }
 
 .ck-content button:active {
-  background-color: #f3f4f6;
+  background-color: rgb(var(--c-raised));
   transform: translateY(1px);
 }
 
@@ -837,7 +743,7 @@
 
 .ck-content figcaption {
   font-size: 12px;
-  color: #6b7280;
+  color: rgb(var(--c-ink-3));
   margin-top: 4px;
   font-style: italic;
 }
@@ -849,31 +755,31 @@
 
 .ck-content dt {
   font-weight: 600;
-  color: #1f2937;
+  color: rgb(var(--c-ink));
   margin: 8px 0 4px 0;
 }
 
 .ck-content dd {
   margin: 0 0 8px 20px;
-  color: #374151;
+  color: rgb(var(--c-ink));
 }
 
 /* Address Element */
 .ck-content address {
   font-style: italic;
-  color: #4b5563;
+  color: rgb(var(--c-ink-2));
   margin: 8px 0;
 }
 
 /* Time Element */
 .ck-content time {
-  color: #6b7280;
+  color: rgb(var(--c-ink-3));
   font-size: 13px;
 }
 
 /* Abbreviation */
 .ck-content abbr {
-  border-bottom: 1px dotted #9ca3af;
+  border-bottom: 1px dotted rgb(var(--c-ink-3));
   cursor: help;
 }
 
@@ -881,36 +787,36 @@
 .ck-content kbd {
   font-family: 'Courier New', 'Monaco', monospace;
   font-size: 12px;
-  background-color: #f3f4f6;
-  color: #1f2937;
+  background-color: rgb(var(--c-raised));
+  color: rgb(var(--c-ink));
   padding: 2px 4px;
   border-radius: 3px;
-  border: 1px solid #d1d5db;
+  border: 1px solid rgb(var(--c-line-strong));
 }
 
 /* Sample Output */
 .ck-content samp {
   font-family: 'Courier New', 'Monaco', monospace;
   font-size: 12px;
-  color: #1f2937;
+  color: rgb(var(--c-ink));
 }
 
 /* Variable */
 .ck-content var {
   font-style: italic;
-  color: #7c3aed;
+  color: rgb(var(--c-accent));
 }
 
 /* Citation */
 .ck-content cite {
   font-style: italic;
-  color: #6b7280;
+  color: rgb(var(--c-ink-3));
 }
 
 /* Quote */
 .ck-content q {
   font-style: italic;
-  color: #4b5563;
+  color: rgb(var(--c-ink-2));
 }
 
 .ck-content q::before {
@@ -924,16 +830,16 @@
 /* Details and Summary */
 .ck-content details {
   margin: 8px 0;
-  border: 1px solid #e5e7eb;
+  border: 1px solid rgb(var(--c-line));
   border-radius: 6px;
-  background-color: #f9fafb;
+  background-color: rgb(var(--c-raised));
 }
 
 .ck-content summary {
   padding: 8px 12px;
   font-weight: 600;
   cursor: pointer;
-  background-color: #f3f4f6;
+  background-color: rgb(var(--c-raised));
   border-radius: 6px 6px 0 0;
 }
 
@@ -950,22 +856,22 @@
   width: 100%;
   height: 8px;
   border-radius: 4px;
-  background-color: #e5e7eb;
+  background-color: rgb(var(--c-line));
 }
 
 .ck-content progress::-webkit-progress-bar {
-  background-color: #e5e7eb;
+  background-color: rgb(var(--c-line));
   border-radius: 4px;
 }
 
 .ck-content progress::-webkit-progress-value {
-  background-color: #f97316;
+  background-color: rgb(var(--c-accent));
   border-radius: 4px;
 }
 
 .ck-content meter {
   color: #000;
-  background: white;
+  background: rgb(var(--c-surface));
 }
 
 /* Print-specific styles for PDF generation */
@@ -1158,4 +1064,47 @@
   min-width: 210mm;
   margin-left: auto;
   margin-right: auto;
+}
+
+/* Theme tokens for CKEditor's own UI (toolbar dropdowns, link balloon, lists).
+   Floating panels render in a wrapper on <body>, so the variables sit on the
+   <body>. They follow whichever theme the page uses. */
+body {
+  --ck-color-base-background: rgb(var(--c-surface));
+  --ck-color-base-foreground: rgb(var(--c-raised));
+  --ck-color-base-border: rgb(var(--c-line-strong));
+  --ck-color-base-text: rgb(var(--c-ink));
+  --ck-color-text: rgb(var(--c-ink));
+  --ck-color-engine-placeholder-text: rgb(var(--c-ink-3));
+  --ck-color-focus-border: rgb(var(--c-accent));
+  --ck-color-shadow-drop: rgb(0 0 0 / 0.12);
+  --ck-color-toolbar-background: rgb(var(--c-raised));
+  --ck-color-toolbar-border: rgb(var(--c-line-strong));
+  --ck-color-button-default-background: transparent;
+  --ck-color-button-default-hover-background: rgb(var(--c-line));
+  --ck-color-button-default-active-background: rgb(var(--c-line));
+  --ck-color-button-on-background: rgb(var(--c-accent-soft));
+  --ck-color-button-on-hover-background: rgb(var(--c-accent-soft));
+  --ck-color-button-on-color: rgb(var(--c-accent));
+  --ck-color-dropdown-panel-background: rgb(var(--c-surface));
+  --ck-color-dropdown-panel-border: rgb(var(--c-line));
+  --ck-color-panel-background: rgb(var(--c-surface));
+  --ck-color-panel-border: rgb(var(--c-line));
+  --ck-color-input-background: rgb(var(--c-surface));
+  --ck-color-input-border: rgb(var(--c-line-strong));
+  --ck-color-input-text: rgb(var(--c-ink));
+  --ck-color-list-background: rgb(var(--c-surface));
+  --ck-color-list-button-hover-background: rgb(var(--c-raised));
+  --ck-color-list-button-on-background: rgb(var(--c-accent-soft));
+  --ck-color-list-button-on-background-focus: rgb(var(--c-accent-soft));
+  --ck-color-list-button-on-text: rgb(var(--c-accent));
+  --ck-color-labeled-field-label-background: rgb(var(--c-surface));
+  --ck-color-tooltip-background: rgb(var(--c-night));
+  --ck-color-tooltip-text: rgb(var(--c-night-ink));
+}
+.ck.ck-toolbar .ck-button,
+.ck.ck-toolbar .ck-dropdown__button,
+.ck.ck-list__item .ck-button,
+.ck.ck-dropdown__panel {
+  color: rgb(var(--c-ink));
 }

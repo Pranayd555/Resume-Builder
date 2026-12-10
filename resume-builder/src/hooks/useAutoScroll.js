@@ -99,48 +99,6 @@ export const useScrollToTop = (trigger = false, options = {}) => {
 };
 
 /**
- * Hook for scrolling to a specific section by ID
- * @param {boolean} trigger - When true, scrolling is triggered
- * @param {string} targetId - ID of the target element
- * @param {Object} options - Scrolling options
- */
-export const useScrollToId = (trigger = false, targetId = '', options = {}) => {
-  const defaultOptions = useMemo(() => ({
-    behavior: 'smooth',
-    block: 'center',
-    inline: 'nearest',
-    delay: 100,
-    ...options
-  }), [options]);
-
-  const scrollToId = useCallback((id = targetId, customOptions = {}) => {
-    const finalOptions = { ...defaultOptions, ...customOptions };
-    
-    const timer = setTimeout(() => {
-      const element = document.getElementById(id);
-      if (element) {
-        element.scrollIntoView({
-          behavior: finalOptions.behavior,
-          block: finalOptions.block,
-          inline: finalOptions.inline
-        });
-      }
-    }, finalOptions.delay);
-    
-    return () => clearTimeout(timer);
-  }, [defaultOptions, targetId]);
-
-  useEffect(() => {
-    if (trigger && targetId) {
-      const cleanup = scrollToId();
-      return cleanup;
-    }
-  }, [trigger, targetId, scrollToId]);
-
-  return { scrollToId };
-};
-
-/**
  * Hook for form navigation scrolling
  * Scrolls to first error field or next/previous sections
  * @param {Object} formErrors - Object containing form errors

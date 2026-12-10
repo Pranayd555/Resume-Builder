@@ -63,7 +63,7 @@ const ColorCustomization = ({
           onColorsUpdate(response.data.resume);
         }
         
-        toast.success(`${colorType.charAt(0).toUpperCase() + colorType.slice(1)} color updated!`);
+        toast.success(`${colorType.charAt(0).toUpperCase() + colorType.slice(1)} color updated`);
         
         // Close the modal after successful color application
         if (onClose) {
@@ -123,7 +123,7 @@ const ColorCustomization = ({
           onColorsUpdate(response.data.resume);
         }
         
-        toast.success('Colors reset to template defaults!');
+        toast.success('Colors reset to the template defaults');
         
         // Close popup if it's open
         if (onClose) {
@@ -152,7 +152,7 @@ const ColorCustomization = ({
           disabled={disabled || updating}
           compact
         />
-        <div className="text-xs text-gray-500 ml-2">• Headings, titles, and important elements</div>
+        <div className="text-xs text-ink-3 ml-2">• Headings, titles, and important elements</div>
 
         <ColorPicker
           label="Secondary Color"
@@ -161,7 +161,7 @@ const ColorCustomization = ({
           disabled={disabled || updating}
           compact
         />
-        <div className="text-xs text-gray-500 ml-2">• Body text, descriptions, and secondary content</div>
+        <div className="text-xs text-ink-3 ml-2">• Body text, descriptions, and secondary content</div>
 
         <ColorPicker
           label="Accent Color"
@@ -170,7 +170,7 @@ const ColorCustomization = ({
           disabled={disabled || updating}
           compact
         />
-        <div className="text-xs text-gray-500 ml-2">• Links, dates, company names, and highlights</div>
+        <div className="text-xs text-ink-3 ml-2">• Links, dates, company names, and highlights</div>
 
         <ColorPicker
           label="Text Color"
@@ -179,20 +179,20 @@ const ColorCustomization = ({
           disabled={disabled || updating}
           compact
         />
-        <div className="text-xs text-gray-500 ml-2">• Main content text and paragraphs</div>
+        <div className="text-xs text-ink-3 ml-2">• Main content text and paragraphs</div>
 
       </div>
 
       {/* Action Buttons - Only Reset and Cancel */}
-      <div className="space-y-3 pt-4 border-t border-gray-200">
+      <div className="space-y-3 pt-4 border-t border-line">
         <div className="grid grid-cols-2 gap-3">
           <button
             onClick={handleCancel}
             disabled={updating}
-            className={`px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 border-2 shadow-sm hover:shadow-md transform hover:scale-[1.02] ${
+            className={`px-4 py-2 rounded-control text-sm font-medium transition-colors duration-150 ease-out flex items-center justify-center gap-2 border ${
               !updating
-                ? 'border-gray-300 bg-white text-gray-700 hover:border-gray-400 hover:bg-gray-50'
-                : 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed'
+                ? 'border-line-strong bg-surface text-ink hover:bg-raised'
+                : 'border-line bg-raised text-ink-3 cursor-not-allowed'
             }`}
           >
             <XMarkIcon className="w-4 h-4" />
@@ -201,10 +201,10 @@ const ColorCustomization = ({
           <button
             onClick={handleReset}
             disabled={updating}
-            className={`px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 flex items-center justify-center gap-2 shadow-sm hover:shadow-md transform hover:scale-[1.02] ${
+            className={`px-4 py-2 rounded-control text-sm font-medium transition-colors duration-150 ease-out flex items-center justify-center gap-2 border ${
               !updating
-                ? 'bg-gradient-to-r from-orange-500 to-red-500 text-white hover:from-orange-600 hover:to-red-600'
-                : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                ? 'border-line-strong bg-surface text-ink hover:bg-raised'
+                : 'border-line bg-raised text-ink-3 cursor-not-allowed'
             }`}
             title="Reset to template default colors"
           >

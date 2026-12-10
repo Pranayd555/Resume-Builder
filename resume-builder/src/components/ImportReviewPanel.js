@@ -14,7 +14,7 @@ const SmallButton = ({ onClick, children }) => (
   <button
     type="button"
     onClick={onClick}
-    className="text-xs font-medium px-2 py-1 rounded-md border border-amber-300 text-amber-800 bg-white hover:bg-amber-100"
+    className="text-xs font-medium px-2 py-1 rounded-md border border-warning/40 text-ink bg-surface hover:bg-raised"
   >
     {children}
   </button>
@@ -22,8 +22,8 @@ const SmallButton = ({ onClick, children }) => (
 
 const Block = ({ title, hint, children }) => (
   <div className="mt-4">
-    <h5 className="text-sm font-semibold text-gray-900">{title}</h5>
-    {hint && <p className="text-xs text-gray-600 mb-2">{hint}</p>}
+    <h5 className="text-sm font-semibold text-ink">{title}</h5>
+    {hint && <p className="text-xs text-ink-2 mb-2">{hint}</p>}
     {children}
   </div>
 );
@@ -44,13 +44,13 @@ const ImportReviewPanel = ({ report, extractedText, onAddAsAchievement, onDismis
   const nothingToReview = !sections.length && !overflow.length && !unplaced.length && !warnings.length;
 
   return (
-    <div className={`rounded-lg p-4 border ${nothingToReview ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200'}`}>
+    <div className={`rounded-lg p-4 border ${nothingToReview ? 'bg-success-soft border-success/30' : 'bg-warning-soft border-warning/30'}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h4 className={`text-sm font-semibold ${nothingToReview ? 'text-green-900' : 'text-amber-900'}`}>
+          <h4 className={`text-sm font-semibold ${nothingToReview ? 'text-ink' : 'text-ink'}`}>
             {isFallback ? 'We partly filled in the form from your file' : 'We filled in the form from your file'}
           </h4>
-          <p className="text-sm text-gray-700 mt-1">
+          <p className="text-sm text-ink-2 mt-1">
             {isFallback
               ? "Our AI couldn't read your file just now, so we filled in your contact details, summary and skills. The rest of your file is listed below to copy into the form, or you can upload it again."
               : 'Check each step before saving.'}
@@ -60,7 +60,7 @@ const ImportReviewPanel = ({ report, extractedText, onAddAsAchievement, onDismis
         <button
           type="button"
           onClick={onDismiss}
-          className="text-gray-400 hover:text-gray-600"
+          className="text-ink-3 hover:text-ink"
           title="Hide this review"
           aria-label="Hide this review"
         >
@@ -72,7 +72,7 @@ const ImportReviewPanel = ({ report, extractedText, onAddAsAchievement, onDismis
 
       {warnings.length > 0 && (
         <Block title="Please check">
-          <ul className="list-disc ml-5 text-sm text-gray-800 space-y-1">
+          <ul className="list-disc ml-5 text-sm text-ink space-y-1">
             {warnings.map((w) => <li key={w}>{w}</li>)}
           </ul>
         </Block>
@@ -85,9 +85,9 @@ const ImportReviewPanel = ({ report, extractedText, onAddAsAchievement, onDismis
         >
           <div className="space-y-3">
             {sections.map((section, index) => (
-              <div key={`${section.title}-${index}`} className="bg-white border border-amber-200 rounded-md p-3">
+              <div key={`${section.title}-${index}`} className="bg-surface border border-warning/30 rounded-md p-3">
                 <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="text-sm font-medium text-gray-900">{section.title}</span>
+                  <span className="text-sm font-medium text-ink">{section.title}</span>
                   <span className="flex gap-2">
                     <SmallButton onClick={() => copyText(section.items.join('\n'), section.title)}>Copy</SmallButton>
                     {onAddAsAchievement && (
@@ -95,7 +95,7 @@ const ImportReviewPanel = ({ report, extractedText, onAddAsAchievement, onDismis
                     )}
                   </span>
                 </div>
-                <ul className="list-disc ml-5 text-sm text-gray-700">
+                <ul className="list-disc ml-5 text-sm text-ink-2">
                   {section.items.map((item, i) => <li key={`${index}-${i}`}>{item}</li>)}
                 </ul>
               </div>
@@ -108,7 +108,7 @@ const ImportReviewPanel = ({ report, extractedText, onAddAsAchievement, onDismis
         <Block title="Text too long for its field" hint="We kept the start of it in the form. The full text is here.">
           <ul className="space-y-2">
             {overflow.map((item, i) => (
-              <li key={`${item.field}-${i}`} className="bg-white border border-amber-200 rounded-md p-2 text-sm text-gray-700 flex justify-between gap-2">
+              <li key={`${item.field}-${i}`} className="bg-surface border border-warning/30 rounded-md p-2 text-sm text-ink-2 flex justify-between gap-2">
                 <span><strong>{item.field}:</strong>{' '}{item.value}</span>
                 <SmallButton onClick={() => copyText(item.value, item.field)}>Copy</SmallButton>
               </li>
@@ -119,8 +119,8 @@ const ImportReviewPanel = ({ report, extractedText, onAddAsAchievement, onDismis
 
       {unplaced.length > 0 && (
         <Block title="Lines we couldn't place" hint="These lines from your file are not in any field yet.">
-          <div className="bg-white border border-amber-200 rounded-md p-3">
-            <ul className="text-sm text-gray-700 space-y-1 max-h-48 overflow-y-auto">
+          <div className="bg-surface border border-warning/30 rounded-md p-3">
+            <ul className="text-sm text-ink-2 space-y-1 max-h-48 overflow-y-auto">
               {unplaced.map((line, i) => <li key={`${i}-${line.slice(0, 20)}`}>{line}</li>)}
             </ul>
             <div className="mt-2">
@@ -132,9 +132,9 @@ const ImportReviewPanel = ({ report, extractedText, onAddAsAchievement, onDismis
 
       {extractedText && (
         <details className="mt-4">
-          <summary className="text-sm font-medium text-gray-800 cursor-pointer">Show all text read from your file</summary>
-          <div className="mt-2 bg-white border border-gray-200 rounded-md p-3 max-h-64 overflow-y-auto">
-            <p className="text-xs text-gray-700 whitespace-pre-wrap">{extractedText}</p>
+          <summary className="text-sm font-medium text-ink cursor-pointer">Show all text read from your file</summary>
+          <div className="mt-2 bg-surface border border-line rounded-md p-3 max-h-64 overflow-y-auto">
+            <p className="text-xs text-ink-2 whitespace-pre-wrap">{extractedText}</p>
           </div>
           <div className="mt-2">
             <SmallButton onClick={() => copyText(extractedText, 'Resume text')}>Copy all text</SmallButton>
