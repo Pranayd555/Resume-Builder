@@ -204,7 +204,7 @@ const HomePage = () => {
                   night
                   id="ai"
                   eyebrow="AI tools"
-                  title="Turn ‘worked on’ into ‘built, shipped, grew’."
+                  title="An editor on call. One token per job."
                   body="Use AI only where it helps. Each action costs one token, and if an action fails, the token comes back to you."
                 />
                 <Button href="/pricing" variant="outline-night" iconRight={ArrowRightIcon} className="self-start lg:self-auto">See token prices</Button>
