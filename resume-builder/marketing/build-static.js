@@ -14,18 +14,7 @@ const facts = require('./facts');
 const BUILD = path.join(__dirname, '..', 'build');
 const { SITE_URL, BRAND_NAME, PRODUCT_NAME, SUPPORT_EMAIL, SIGNUP_TOKENS, MAX_RESUMES, cheapestPack, TEMPLATE_COUNT_FLOOR } = facts;
 
-const pages = [
-  require('./pages/features'),
-  require('./pages/pricing'),
-  require('./pages/templates'),
-  require('./pages/ats-resume-checker'),
-  require('./pages/import-resume'),
-  require('./pages/freshers'),
-  require('./pages/faq'),
-  require('./pages/about'),
-  require('./pages/guides/index'),
-  ...require('./pages/guides/index').GUIDES,
-];
+const pages = require('./pages');
 
 // Public pages rendered by the React app. Same data the app uses for its
 // titles and canonicals (src/constants/seo.js), so the two can't drift.
