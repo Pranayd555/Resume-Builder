@@ -4,10 +4,10 @@
 
 The Resume Builder backend includes a comprehensive email service that supports:
 - Welcome emails for new users
-- Password reset emails
-- Email verification
-- Subscription confirmation/cancellation emails
-- Contact form notifications
+- Sign-up, email-change and password-reset codes (OTP)
+- Payment receipts, refunds and bonus tokens
+- Contact form auto-replies and support replies
+- Admin notifications (contact form, feedback, payment errors)
 - Multiple email providers (Gmail, Outlook, Custom SMTP)
 
 ## Email Configuration
@@ -27,8 +27,9 @@ EMAIL_FROM_NAME=Resume Builder         # Display name for emails
 EMAIL_HOST=smtp.gmail.com             # SMTP host (for custom SMTP)
 EMAIL_PORT=587                        # SMTP port (587 for TLS, 465 for SSL)
 EMAIL_SECURE=false                    # true for SSL (port 465), false for TLS (port 587)
-SUPPORT_EMAIL=support@resumebuilder.com # Support email address
-APP_NAME=Resume Builder               # Application name for emails
+SUPPORT_EMAIL=presmistique@gmail.com  # Shown in every email footer (this is also the default)
+ADMIN_EMAIL=you@example.com           # Where admin notifications go (falls back to SUPPORT_EMAIL)
+CLIENT_URL=https://presmistique.in    # Links and the logo in emails
 ```
 
 ### 2. Provider-Specific Setup
@@ -99,15 +100,21 @@ EMAIL_PASS=your-smtp-password
 
 ## Email Templates
 
-The service uses HTML templates located in `backend/templates/`:
-- `welcome.html` - Welcome email for new users
-- `password-reset.html` - Password reset instructions
-- `email-verification.html` - Email verification
-- `subscription-confirmation.html` - Subscription confirmation
-- `subscription-cancellation.html` - Subscription cancellation
-- `contact-form.html` - Contact form notifications
+All emails share one design that matches the website: the night header with
+the highlighter accent, a paper card, and a footer with the support address.
 
-Templates support variables using `{{variableName}}` syntax.
+- `backend/utils/emailLayout.js`: the shared page and building blocks
+  (paragraph, button, one-time code, details table, note, message). Blocks
+  escape text, so user input can't inject HTML. Supports dark mode in Apple
+  Mail and Outlook.com.
+- `backend/utils/emailTemplates.js`: the content of each email. Each
+  function returns `{ subject, html, text }`; the plain-text part is made
+  from the HTML.
+- `backend/utils/emailSamples.js`: sample data for each email, used by the
+  test endpoint below.
+
+To add an email, add a function to `emailTemplates.js`, a sample to
+`emailSamples.js`, and send it with `emailService.send(to, templates.yourEmail({...}))`.
 
 ## Testing Email Service
 
@@ -129,27 +136,25 @@ Content-Type: application/json
 }
 ```
 
-Available test types:
-- `welcome`
-- `password-reset`
-- `email-verification`
-- `subscription-confirmation`
-- `subscription-cancellation`
-- `contact-form`
+Available test types (one per email, filled with sample data):
+`welcome`, `passwordResetOtp`, `verificationOtp`, `emailChangeOtp`,
+`verificationLink`, `paymentReceipt`, `refundCompleted`, `bonusTokens`,
+`contactAutoReply`, `contactResponse`, `adminContact`, `adminFeedback`,
+`adminPaymentError`.
 
 ## API Endpoints
 
 ### Email-Related Endpoints
 
 #### Authentication
-- `POST /api/auth/forgot-password` - Send password reset email
+- `POST /api/auth/forgot-password-otp-verification` - Send password reset code
 - `POST /api/auth/send-verification` - Send email verification
 - `POST /api/auth/verify-email/:token` - Verify email address
 - `POST /api/auth/contact` - Contact form submission
 
 #### Automatic Emails
-- **Registration**: Automatic welcome email
-- **Subscription**: Automatic confirmation/cancellation emails via webhooks
+- **Registration**: verification code, then welcome email
+- **Payments**: receipt after a successful payment, email when a refund completes
 
 ## Troubleshooting
 
@@ -174,13 +179,7 @@ Available test types:
 
 #### 3. "Email Not Sent"
 - Check email service logs in console
-- Verify email templates exist in `backend/templates/`
 - Test with simple email providers first (Gmail)
-
-#### 4. "Template Not Found"
-- Ensure all template files exist in `backend/templates/`
-- Check template file names match service calls
-- Verify file permissions
 
 ### Debug Mode
 
@@ -220,7 +219,6 @@ EMAIL_SERVICE=gmail
 EMAIL_USER=presmistique@gmail.com
 EMAIL_FROM_NAME=Presmistique - AI Resume Builder
 SUPPORT_EMAIL=presmistique@gmail.com
-APP_NAME=Presmistique - AI Resume Builder
 ```
 
 ### Monitoring
@@ -229,11 +227,6 @@ APP_NAME=Presmistique - AI Resume Builder
 - Track email performance metrics
 
 ## Advanced Configuration
-
-### Custom Templates
-1. Create new template files in `backend/templates/`
-2. Add corresponding methods in `emailService.js`
-3. Use template variables with `{{variableName}}`
 
 ### Multiple Email Providers
 - Configure different providers for different email types
@@ -292,7 +285,6 @@ EMAIL_HOST=smtp.gmail.com
 EMAIL_PORT=587
 EMAIL_SECURE=false
 SUPPORT_EMAIL=presmistique@gmail.com
-APP_NAME=Presmistique - AI Resume Builder
 CLIENT_URL=https://presmistique.in
 ```
 
