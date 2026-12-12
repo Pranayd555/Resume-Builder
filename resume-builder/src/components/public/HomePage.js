@@ -128,7 +128,7 @@ const HomePage = () => {
                 <Button to={startTo} variant="highlight" size="lg" iconRight={ArrowRightIcon}>{startLabel}</Button>
                 <Button href="/templates" variant="outline-night" size="lg">See templates</Button>
               </div>
-              <p className="mt-5 font-mono text-xs text-night-ink-2">No card · No watermark · No paywall at download · 5 free AI tokens</p>
+              {!isAuthenticated && <p className="mt-5 font-mono text-xs text-night-ink-2">No card · No watermark · No paywall at download · 5 free AI tokens</p>}
             </div>
             <HeroDemo />
           </div>
@@ -269,7 +269,9 @@ const HomePage = () => {
             <h2 id="start" className="mx-auto max-w-3xl text-4xl font-semibold leading-[1.05] tracking-[-0.04em] sm:text-6xl">
               Beat the ATS. <br className="hidden sm:block" /><span className="hl hl-on hl-solid text-night">Land the interview.</span>
             </h2>
-            <p className="mx-auto mt-5 max-w-lg text-lg text-night-ink-2">Free to start. No card, no subscription, no watermark.</p>
+            <p className="mx-auto mt-5 max-w-lg text-lg text-night-ink-2">
+              {isAuthenticated ? 'Your resumes are saved. Pick up where you left off.' : 'Free to start. No card, no subscription, no watermark.'}
+            </p>
             <div className="mt-9 flex flex-col justify-center gap-3 sm:flex-row">
               <Button to={startTo} variant="highlight" size="lg" iconRight={ArrowRightIcon}>{startLabel}</Button>
               {!isAuthenticated && <Button to={PUBLIC_ROUTES.LOGIN} variant="outline-night" size="lg">Log in</Button>}
