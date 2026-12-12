@@ -2,6 +2,8 @@ const express = require('express');
 const { protect, authorize } = require('../middleware/auth');
 const emailService = require('../utils/emailService');
 const logger = require('../utils/logger');
+const templates = require('../utils/emailTemplates');
+const { SAMPLES, TEMPLATE_FOR } = require('../utils/emailSamples');
 
 const router = express.Router();
 
@@ -26,73 +28,34 @@ router.get('/connection', protect, authorize('admin'), async (req, res) => {
 });
 
 
-// @desc    Send test email
-// @route   POST /api/email-test/send
+// @desc    Send a test copy of any email, filled with sample data
+// @route   POST /api/email-test/send   body: { type, email }
 // @access  Private (Admin only)
 router.post('/send', protect, authorize('admin'), async (req, res) => {
   try {
     const { type, email } = req.body;
-    const user = req.user;
 
     if (!email) {
+      return res.status(400).json({ success: false, error: 'Email address is required' });
+    }
+    if (!Object.prototype.hasOwnProperty.call(SAMPLES, type)) {
       return res.status(400).json({
         success: false,
-        error: 'Email address is required'
+        error: `Invalid email type. Available types: ${Object.keys(SAMPLES).join(', ')}`
       });
     }
 
-    let result;
-    switch (type) {
-      case 'welcome':
-        result = await emailService.sendWelcomeEmail(email, 'Test User');
-        break;
-      case 'password-reset':
-        result = await emailService.sendPasswordResetEmail(email, 'Test User', 'test-token-123');
-        break;
-      case 'email-verification':
-        result = await emailService.sendEmailVerification(email, 'Test User', 'test-verification-token-123');
-        break;
-      case 'subscription-confirmation':
-        result = await emailService.sendSubscriptionConfirmation(email, 'Test User', 'Pro', '9.99');
-        break;
-      case 'subscription-cancellation':
-        result = await emailService.sendSubscriptionCancellation(email, 'Test User', 'Pro');
-        break;
-      case 'contact-form':
-        result = await emailService.sendContactFormEmail('test@example.com', 'Test User', 'Test Subject', 'This is a test message from the email service.');
-        break;
-      case 'payment-invoice':
-        result = await emailService.sendPaymentInvoice({
-          email: email,
-          name: 'Test User',
-          transactionId: 'order_test_1234567890',
-          paymentId: 'pay_test_1234567890',
-          amount: 500,
-          tokensAdded: 50,
-          paymentMethod: 'Razorpay',
-          paymentDate: new Date()
-        });
-        break;
-      default:
-        return res.status(400).json({
-          success: false,
-          error: 'Invalid email type. Available types: welcome, password-reset, email-verification, subscription-confirmation, subscription-cancellation, contact-form, payment-invoice'
-        });
+    const build = templates[TEMPLATE_FOR[type] || type];
+    const result = await emailService.send(email, build(SAMPLES[type]()));
+    if (!result.success) {
+      return res.status(502).json({ success: false, error: result.error || 'Email was not sent' });
     }
 
-    logger.info(`Test email sent: ${type} to ${email} by admin ${user.email}`);
-
-    res.json({
-      success: true,
-      message: `Test ${type} email sent successfully to ${email}`,
-      data: result
-    });
+    logger.info(`Test email sent: ${type} to ${email} by admin ${req.user.email}`);
+    res.json({ success: true, message: `Test ${type} email sent to ${email}` });
   } catch (error) {
     logger.error('Send test email error:', error);
-    res.status(500).json({
-      success: false,
-      error: 'Failed to send test email'
-    });
+    res.status(500).json({ success: false, error: 'Failed to send test email' });
   }
 });
 

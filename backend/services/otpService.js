@@ -11,33 +11,13 @@ class OtpService {
    */
   static async sendOtpEmail(email, otp, type = 'registration', name = null) {
     try {
-      let subject, template;
-      
-      switch (type) {
-        case 'registration':
-          subject = 'Verify Your Email - Resume Builder';
-          template = 'email-verification-otp';
-          break;
-        case 'email-change':
-          subject = 'Verify Your New Email - Resume Builder';
-          template = 'email-change-otp';
-          break;
-        default:
-          subject = 'Email Verification Code - Resume Builder';
-          template = 'email-verification-otp';
-      }
-
-      const htmlContent = await emailService.loadTemplate(template, {
-        name: name || 'User',
+      // Unknown types get the sign-up wording.
+      await emailService.sendOtpEmail(email, {
+        name,
         otp,
-        type,
-        expiryMinutes: 10,
-        appName: process.env.APP_NAME || 'Resume Builder',
-        supportEmail: process.env.SUPPORT_EMAIL || process.env.EMAIL_USER,
-        year: new Date().getFullYear()
+        type: type === 'email-change' ? 'email-change' : 'registration',
+        expiryMinutes: 10
       });
-
-      await emailService.sendEmail(email, subject, htmlContent);
 
       logger.info(`OTP email sent to ${email} for ${type}`);
       return true;

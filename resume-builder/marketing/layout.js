@@ -86,6 +86,8 @@ nav.main a:hover,nav.main a[aria-current=page]{color:var(--fg)}
 .actions .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
 .actions .btn.ghost:hover{color:var(--fg);background:transparent}
 .cta-row .btn{height:44px;padding:0 18px;font-size:1rem}
+/* Signed in (see AUTH_HEAD): hide sign-up links, show the app links. */
+.signed-in [data-guest],html:not(.signed-in) [data-member]{display:none!important}
 .night{position:relative;overflow:hidden;background:var(--night);color:var(--night-ink)}
 .night-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(34,46,72,.55) 1px,transparent 1px),linear-gradient(90deg,rgba(34,46,72,.55) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 60% 40%,#000 30%,transparent 100%);mask-image:radial-gradient(ellipse 80% 70% at 60% 40%,#000 30%,transparent 100%)}
 .night-grid .trails{position:absolute;left:0;top:0}
@@ -194,6 +196,29 @@ ${faq.map((item) => `<h3>${esc(item.q)}</h3>\n<p>${item.a}</p>`).join('\n')}
 </section>`;
 }
 
+// These pages are static HTML, so the signed-in state comes from the same
+// localStorage keys the app uses (services/api.js: authToken, user).
+// AUTH_HEAD runs before first paint and only sets a class, so signed-in
+// visitors never see "Sign up" flash. AUTH_BODY points the page's own
+// start links (href="/register") at the right dashboard. Both run again
+// on back/forward cache restores, in case the visitor signed in or out
+// in between.
+const AUTH_HEAD = `<script>try{document.documentElement.classList.toggle('signed-in',!!localStorage.getItem('authToken'))}catch(e){}</script>`;
+const AUTH_BODY = `<script>(function(){
+function apply(){
+  var token=null,user=null;
+  try{token=localStorage.getItem('authToken');user=JSON.parse(localStorage.getItem('user')||'null')}catch(e){}
+  document.documentElement.classList.toggle('signed-in',!!token);
+  var home=user&&user.role==='admin'?'/admin/dashboard':'/dashboard';
+  document.querySelectorAll('a[data-member]').forEach(function(a){a.setAttribute('href',home)});
+  document.querySelectorAll('a[href="/register"]:not([data-guest]),a[data-start]').forEach(function(a){
+    a.setAttribute('data-start','');a.setAttribute('href',token?home:'/register');
+  });
+}
+apply();
+window.addEventListener('pageshow',function(e){if(e.persisted)apply()});
+})();</script>`;
+
 const ctaBand = (heading = 'Build your resume now', text = 'Free to start. No credit card needed.') => `
 <section class="band night" aria-labelledby="cta-h">
   <div class="night-grid" aria-hidden="true"></div>
@@ -201,7 +226,7 @@ const ctaBand = (heading = 'Build your resume now', text = 'Free to start. No cr
     <p class="eyebrow">Free AI resume builder</p>
     <h2 id="cta-h">${esc(heading)}</h2>
     <p>${esc(text)}</p>
-    <div class="cta-row"><a class="btn primary" href="/register">Create a free account</a><a class="btn ghost" href="/login">Log in</a></div>
+    <div class="cta-row"><a class="btn primary" href="/register" data-guest>Create a free account</a><a class="btn ghost" href="/login" data-guest>Log in</a><a class="btn primary" href="/dashboard" data-member>Go to my resumes</a></div>
   </div>
 </section>`;
 
@@ -287,6 +312,7 @@ function renderPage(page) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')}</script>
+${AUTH_HEAD}
 <style>${CSS.trim()}</style>
 </head>
 <body>
@@ -297,7 +323,7 @@ function renderPage(page) {
     <span>${esc(BRAND_NAME)}</span>
   </a>
   <nav class="main" aria-label="Main"><ul>${nav}</ul></nav>
-  <div class="actions"><a class="btn ghost" href="/login">Log in</a><a class="btn primary" href="/register">Sign up free</a></div>
+  <div class="actions"><a class="btn ghost" href="/login" data-guest>Log in</a><a class="btn primary" href="/register" data-guest>Sign up free</a><a class="btn primary" href="/dashboard" data-member>Dashboard</a></div>
 </div></header>
 <main id="content">
 <section class="hero night">
@@ -320,6 +346,7 @@ ${page.noCta ? '' : ctaBand(page.ctaHeading, page.ctaText)}
   </div>
   <p class="legal">&copy; ${new Date().getFullYear()} ${esc(BRAND_NAME)}. All rights reserved.<span>Made in India</span></p>
 </div></footer>
+${AUTH_BODY}
 <script src="/night-trails.js" defer></script>
 </body>
 </html>
